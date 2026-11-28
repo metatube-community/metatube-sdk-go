@@ -3,20 +3,26 @@ name: PR Check
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
+  merge_group:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  lint-pr-title:
+  lint-title:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: Run commitlint
         env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
+          MESSAGE: >-
+            ${{ github.event_name == 'merge_group' && github.event.merge_group.head_commit.message
+            || github.event.pull_request.title }}
         run: |
           npm install --no-save commitlint @commitlint/config-conventional
-          echo "${PR_TITLE}" | npx commitlint
+          printf '%s\n' "${MESSAGE}" | head -n 1 | npx commitlint
