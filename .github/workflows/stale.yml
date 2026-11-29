@@ -13,8 +13,7 @@ jobs:
   stale:
     runs-on: ubuntu-latest
     steps:
-      - name: Close stale issues and PRs
-        uses: actions/stale@v11
+      - uses: actions/stale@v11
         with:
           stale-issue-message: >-
             This issue is stale because it has been open 60 days with no activity.

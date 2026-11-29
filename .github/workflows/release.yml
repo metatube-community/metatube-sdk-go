@@ -8,7 +8,10 @@ on:
         required: true
         default: patch
         type: choice
-        options: [patch, minor, major]
+        options:
+          - patch
+          - minor
+          - major
       commit:
         description: "Commit SHA"
         required: false
@@ -28,7 +31,8 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
       sha: ${{ steps.version.outputs.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out code
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -91,12 +95,14 @@ jobs:
       TAG: ${{ needs.version.outputs.tag }}
       SHA: ${{ needs.version.outputs.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out code
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.SHA }}
           fetch-depth: 0
 
-      - uses: actions/setup-go@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
         with:
           check-latest: true
           go-version: stable
@@ -122,7 +128,9 @@ jobs:
           files: build/*
 
   docker:
-    needs: [version, release]
+    needs:
+      - version
+      - release
     permissions:
       contents: read
       packages: write
@@ -131,7 +139,9 @@ jobs:
       tag: ${{ needs.version.outputs.tag }}
 
   sync-release:
-    needs: [version, release]
+    needs:
+      - version
+      - release
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.version.outputs.tag }}

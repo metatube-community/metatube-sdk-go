@@ -2,7 +2,8 @@ name: Docker
 
 on:
   push:
-    branches: [main]
+    branches:
+      - "main"
   workflow_call:
     inputs:
       tag:
@@ -21,16 +22,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out code
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
 
-      - uses: docker/setup-qemu-action@v4
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
         with:
           platforms: all
 
-      - uses: docker/setup-buildx-action@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
         with:
           version: latest
 

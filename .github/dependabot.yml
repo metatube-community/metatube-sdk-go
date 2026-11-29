@@ -6,10 +6,13 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(actions)"
-    labels: ["dependencies", "actions"]
+    labels:
+      - "dependencies"
+      - "actions"
     groups:
       actions:
-        patterns: ["*"]
+        patterns:
+          - "*"
 
   - package-ecosystem: "gomod"
     directory: "/"
@@ -17,7 +20,10 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(deps)"
-    labels: ["dependencies", "go"]
+    labels:
+      - "dependencies"
+      - "go"
     groups:
       go-modules:
-        patterns: ["*"]
+        patterns:
+          - "*"
