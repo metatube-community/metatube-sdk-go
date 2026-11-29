@@ -18,8 +18,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # In the merge queue, lint the header of the squash commit that will land
-      # on the base branch instead of the PR title. The body is not checked.
       - name: Run commitlint
         env:
           MESSAGE: >-
