@@ -6,7 +6,7 @@ on:
       - "main"
   workflow_call:
     inputs:
-      version:
+      tag:
         required: true
         type: string
 
@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.version && format('v{0}', inputs.version) || '' }}
+          ref: ${{ inputs.tag }}
           fetch-depth: 0
 
       - name: Set up QEMU
@@ -50,8 +50,8 @@ jobs:
         with:
           images: ghcr.io/metatube-community/metatube-server
           tags: |
-            type=raw,value=dev,enable=${{ github.event_name == 'push' }}
-            type=semver,pattern={{version}},value=v${{ inputs.version }},enable=${{ github.event_name != 'push' }}
+            type=raw,value=dev,enable=${{ inputs.tag == '' }}
+            type=semver,pattern={{version}},value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
 
       - name: Build and push image
         uses: docker/build-push-action@v7

@@ -28,7 +28,7 @@ jobs:
   version:
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
       sha: ${{ steps.version.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -60,28 +60,27 @@ jobs:
               return core.setFailed(`${sha} is not on main`);
             }
 
-            const tags = (await git('tag', '--list', 'v*')).split('\n').filter((t) => /^v\d+\.\d+\.\d+$/.test(t));
-            const [latest] = semver.rsort(tags);
+            const latest = semver.maxSatisfying((await git('tag', '--list', 'v*')).split('\n'), '*');
             if (!latest) {
               return core.setFailed('No vX.Y.Z tag found');
             }
-            if (!(await isAncestor(latest, sha)) || (await git('rev-parse', `${latest}^{commit}`)) === sha) {
+            const log = (await isAncestor(latest, sha))
+              && (await git('log', '--reverse', '--format=%s', `${latest}..${sha}`));
+            if (!log) {
               return core.setFailed(`${sha} has no new commits after ${latest}`);
             }
 
-            const version = semver.inc(latest, bump);
-            const changes = (await git('log', '--reverse', '--format=%s', `${latest}..${sha}`)).split('\n');
-
-            core.setOutput('version', version);
+            const tag = `v${semver.inc(latest, bump)}`;
+            core.setOutput('tag', tag);
             core.setOutput('sha', sha);
             await core.summary
               .addTable([
-                ['Version', `${latest} → v${version}`],
+                ['Version', `${latest} → ${tag}`],
                 ['Bump', bump],
                 ['Commit', sha],
               ])
               .addHeading('Changes', 3)
-              .addList(changes)
+              .addList(log.split('\n'))
               .write();
 
   release:
@@ -91,7 +90,7 @@ jobs:
     permissions:
       contents: write
     env:
-      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
       SHA: ${{ needs.version.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -106,26 +105,21 @@ jobs:
           go-version-file: "go.mod"
 
       - name: Build
-        run: make -j"$(nproc)" releases BUILD_VERSION="${VERSION}"
+        run: make -j"$(nproc)" releases BUILD_VERSION="${TAG#v}"
 
       - name: Generate release notes
         id: notes
         uses: orhun/git-cliff-action@v4
         with:
-          args: --unreleased --tag v${{ env.VERSION }}
+          args: --unreleased --tag ${{ env.TAG }}
 
       - name: Upload release
         uses: softprops/action-gh-release@v3
         with:
           body_path: ${{ steps.notes.outputs.changelog }}
-          tag_name: v${{ env.VERSION }}
+          tag_name: ${{ env.TAG }}
           target_commitish: ${{ env.SHA }}
           files: build/*
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: release
-          path: build/*
 
   docker:
     needs:
@@ -136,7 +130,7 @@ jobs:
       packages: write
     uses: ./.github/workflows/docker.yml
     with:
-      version: ${{ needs.version.outputs.version }}
+      tag: ${{ needs.version.outputs.tag }}
 
   sync-release:
     needs:
@@ -144,18 +138,18 @@ jobs:
       - release
     runs-on: ubuntu-latest
     env:
-      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: release
-          path: build
+      - name: Download release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${TAG}" --repo "${GITHUB_REPOSITORY}" --dir build
 
       - name: Upload release
         uses: softprops/action-gh-release@v3
         with:
-          body: https://github.com/${{ github.repository }}/releases/tag/v${{ env.VERSION }}
-          tag_name: v${{ env.VERSION }}
+          body: https://github.com/${{ github.repository }}/releases/tag/${{ env.TAG }}
+          tag_name: ${{ env.TAG }}
           files: build/*
           repository: metatube-community/metatube-server-releases
           token: ${{ secrets.ORG_PAT }}
