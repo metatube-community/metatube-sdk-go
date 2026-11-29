@@ -17,7 +17,7 @@ services:
       -port 8080 -db-auto-migrate -db-prepared-stmt
 
   postgres:
-    image: postgres:15-alpine
+    image: postgres:19-alpine
     container_name: metatube-postgres
     restart: unless-stopped
     environment:
@@ -25,7 +25,7 @@ services:
       - POSTGRES_PASSWORD=metatube
       - POSTGRES_DB=metatube
     volumes:
-      - ./db:/var/lib/postgresql/data
+      - ./db:/var/lib/postgresql
       - run:/var/run
     command: >-
       -c TimeZone=Asia/Shanghai -c log_timezone=Asia/Shanghai
