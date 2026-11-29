@@ -1,4 +1,4 @@
-name: GHCR Cleanup
+name: Cleanup
 
 on:
   schedule:
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  cleanup:
+  ghcr-cleanup:
     runs-on: ubuntu-latest
     steps:
       - name: Delete untagged images
