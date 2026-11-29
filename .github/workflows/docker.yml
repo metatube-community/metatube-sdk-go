@@ -48,6 +48,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
+          context: git
           images: ghcr.io/metatube-community/metatube-server
           tags: |
             type=raw,value=dev,enable=${{ inputs.tag == '' }}
