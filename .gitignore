@@ -26,3 +26,6 @@ go.work.sum
 
 # Build files
 build/
+
+# Compose database
+deploy/db/
