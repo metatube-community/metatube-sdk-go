@@ -78,7 +78,6 @@ jobs:
             await core.summary
               .addTable([
                 ['Version', `${latest} → ${tag}`],
-                ['Bump', bump],
                 ['Commit', sha],
               ])
               .addHeading('Changes', 3)
