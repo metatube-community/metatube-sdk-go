@@ -32,7 +32,7 @@ jobs:
       sha: ${{ steps.version.outputs.sha }}
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -41,7 +41,7 @@ jobs:
 
       - name: Generate version
         id: version
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const semver = require('semver');
@@ -96,13 +96,13 @@ jobs:
       SHA: ${{ needs.version.outputs.sha }}
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}
           fetch-depth: 0
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           check-latest: true
           go-version: stable
@@ -112,7 +112,7 @@ jobs:
 
       - name: Generate release notes
         id: notes
-        uses: orhun/git-cliff-action@v4
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
           args: --unreleased --tag ${{ env.TAG }}
         env:
@@ -120,7 +120,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Upload release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           body_path: ${{ steps.notes.outputs.changelog }}
           tag_name: ${{ env.TAG }}
@@ -152,7 +152,7 @@ jobs:
         run: gh release download "${TAG}" --repo "${GITHUB_REPOSITORY}" --dir build
 
       - name: Upload release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           body: https://github.com/${{ github.repository }}/releases/tag/${{ env.TAG }}
           tag_name: ${{ env.TAG }}
