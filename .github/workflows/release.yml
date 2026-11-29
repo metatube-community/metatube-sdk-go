@@ -27,7 +27,6 @@ concurrency:
 
 jobs:
   version:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -38,7 +37,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install semver
-        run: npm install --no-save semver@7.8.6
+        run: npm install --no-save semver
 
       - name: Generate version
         id: version
@@ -52,13 +51,13 @@ jobs:
               (await exec.exec('git', ['merge-base', '--is-ancestor', a, b], { ignoreReturnCode: true, silent: true }))
               === 0;
 
-            const ref = commit?.trim() || context.sha;
+            const ref = commit?.trim() || 'origin/main';
             const sha = await git('rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`)
               .catch(() => '');
             if (!sha) {
               return core.setFailed(`Unknown commit: ${ref}`);
             }
-            if (!(await isAncestor(sha, context.sha))) {
+            if (!(await isAncestor(sha, 'origin/main'))) {
               return core.setFailed(`${sha} is not on main`);
             }
 
@@ -79,6 +78,7 @@ jobs:
             await core.summary
               .addTable([
                 ['Version', `${latest} → v${version}`],
+                ['Bump', bump],
                 ['Commit', sha],
               ])
               .addHeading('Changes', 3)
