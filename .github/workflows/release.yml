@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Version bump'
+        description: "Version bump"
         required: true
         default: patch
         type: choice
@@ -14,7 +14,7 @@ on:
           - minor
           - major
       commit:
-        description: 'Commit to release (defaults to latest main)'
+        description: "Commit to release (defaults to latest main)"
         required: false
         type: string
 
@@ -49,10 +49,12 @@ jobs:
             const { bump, commit } = context.payload.inputs;
             const git = async (...args) => (await exec.getExecOutput('git', args, { silent: true })).stdout.trim();
             const isAncestor = async (a, b) =>
-              (await exec.exec('git', ['merge-base', '--is-ancestor', a, b], { ignoreReturnCode: true, silent: true })) === 0;
+              (await exec.exec('git', ['merge-base', '--is-ancestor', a, b], { ignoreReturnCode: true, silent: true }))
+              === 0;
 
             const ref = commit?.trim() || context.sha;
-            const sha = await git('rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`).catch(() => '');
+            const sha = await git('rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`)
+              .catch(() => '');
             if (!sha) {
               return core.setFailed(`Unknown commit: ${ref}`);
             }
@@ -101,7 +103,7 @@ jobs:
         uses: actions/setup-go@v7
         with:
           check-latest: true
-          go-version-file: 'go.mod'
+          go-version-file: "go.mod"
 
       - name: Build
         run: make -j$(nproc) releases BUILD_VERSION=${VERSION}

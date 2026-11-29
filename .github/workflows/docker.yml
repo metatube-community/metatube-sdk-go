@@ -3,9 +3,9 @@ name: Publish Docker Image
 on:
   push:
     branches:
-      - 'main'
+      - "main"
     tags:
-      - '*'
+      - "*"
 
 permissions:
   contents: read
