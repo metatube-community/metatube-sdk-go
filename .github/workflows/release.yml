@@ -127,9 +127,10 @@ jobs:
           name: release
           path: build/*
 
-  sync:
-    name: Sync release
-    needs: [version, release]
+  sync-release:
+    needs:
+      - version
+      - release
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
