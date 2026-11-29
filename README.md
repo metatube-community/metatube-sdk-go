@@ -12,7 +12,7 @@
 [go-link]: https://github.com/metatube-community/metatube-sdk-go/blob/main/go.mod
 [license-badge]: https://img.shields.io/github/license/metatube-community/metatube-sdk-go?style=flat-square&color=D22128&logo=apache&logoColor=white
 [license-link]: https://github.com/metatube-community/metatube-sdk-go/blob/main/LICENSE
-[stars-badge]: https://img.shields.io/github/stars/metatube-community/metatube-sdk-go?style=flat-square&logo=github
+[stars-badge]: https://img.shields.io/github/stars/metatube-community/metatube-sdk-go?style=flat-square&color=yellow&logo=github
 [stars-link]: https://star-history.com/#metatube-community/metatube-sdk-go&Date
 [release-badge]: https://img.shields.io/github/v/release/metatube-community/metatube-server-releases?style=flat-square&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyBmaWxsPSJ3aGl0ZXNtb2tlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBkPSJNMSA3Ljc3NVYyLjc1QzEgMS43ODQgMS43ODQgMSAyLjc1IDFoNS4wMjVjLjQ2NCAwIC45MS4xODQgMS4yMzguNTEzbDYuMjUgNi4yNWExLjc1IDEuNzUgMCAwIDEgMCAyLjQ3NGwtNS4wMjYgNS4wMjZhMS43NSAxLjc1IDAgMCAxLTIuNDc0IDBsLTYuMjUtNi4yNUExLjc1MiAxLjc1MiAwIDAgMSAxIDcuNzc1Wm0xLjUgMGMwIC4wNjYuMDI2LjEzLjA3My4xNzdsNi4yNSA2LjI1YS4yNS4yNSAwIDAgMCAuMzU0IDBsNS4wMjUtNS4wMjVhLjI1LjI1IDAgMCAwIDAtLjM1NGwtNi4yNS02LjI1YS4yNS4yNSAwIDAgMC0uMTc3LS4wNzNIMi43NWEuMjUuMjUgMCAwIDAtLjI1LjI1Wk02IDVhMSAxIDAgMSAxIDAgMiAxIDEgMCAwIDEgMC0yWiIvPjwvc3ZnPg%3D%3D
 [release-link]: https://github.com/metatube-community/metatube-server-releases/releases
