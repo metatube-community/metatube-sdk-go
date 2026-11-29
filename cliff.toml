@@ -21,9 +21,9 @@ conventional_commits = true
 filter_unconventional = true
 commit_parsers = [
   { field = "breaking", pattern = "true", group = "<!-- 0 -->Breaking Changes" },
-  { message = "(?i)^feat", group = "<!-- 1 -->Features" },
-  { message = "(?i)^fix", group = "<!-- 2 -->Bug Fixes" },
-  { message = "(?i)^perf", group = "<!-- 3 -->Performance" },
-  { message = "(?i)^refactor", group = "<!-- 4 -->Refactor" },
+  { message = "^feat", group = "<!-- 1 -->Features" },
+  { message = "^fix", group = "<!-- 2 -->Bug Fixes" },
+  { message = "^perf", group = "<!-- 3 -->Performance" },
+  { message = "^refactor", group = "<!-- 4 -->Refactor" },
   { message = ".*", skip = true },
 ]
