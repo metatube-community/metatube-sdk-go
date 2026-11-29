@@ -30,6 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      previous: ${{ steps.version.outputs.previous }}
       sha: ${{ steps.version.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -74,6 +75,7 @@ jobs:
             const changes = (await git('log', '--reverse', '--format=%s', `${latest}..${sha}`)).split('\n');
 
             core.setOutput('version', version);
+            core.setOutput('previous', latest);
             core.setOutput('sha', sha);
             await core.summary
               .addTable([
@@ -108,19 +110,37 @@ jobs:
       - name: Build
         run: make -j$(nproc) releases BUILD_VERSION=${VERSION}
 
-      - name: Upload releases
+      - name: Upload release
         uses: softprops/action-gh-release@v3
         with:
-          body: _Auto Released by Actions_
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ env.SHA }}
+          generate_release_notes: true
+          previous_tag: ${{ needs.version.outputs.previous }}
+          files: build/*
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: build/*
+
+  sync:
+    name: Sync release
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: build
+
+      - name: Upload release
+        uses: softprops/action-gh-release@v3
+        with:
+          body: https://github.com/${{ github.repository }}/releases/tag/v${{ env.VERSION }}
           tag_name: v${{ env.VERSION }}
           files: build/*
           repository: metatube-community/metatube-server-releases
           token: ${{ secrets.ORG_PAT }}
-
-      - name: Create tag
-        uses: actions/github-script@v9
-        with:
-          script: |
-            const { owner, repo } = context.repo;
-            const { VERSION: version, SHA: sha } = process.env;
-            await github.rest.git.createRef({ owner, repo, ref: `refs/tags/v${version}`, sha });
