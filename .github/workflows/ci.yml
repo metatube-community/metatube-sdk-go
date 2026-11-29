@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commitlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run commitlint
+        env:
+          MESSAGE: >-
+            ${{ github.event_name == 'merge_group' && github.event.merge_group.head_commit.message
+            || github.event.pull_request.title }}
+        run: |
+          npm install --no-save commitlint @commitlint/config-conventional
+          printf '%s\n' "${MESSAGE}" | head -n 1 | npx commitlint
+
+  golangci-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          check-latest: true
+          go-version-file: "go.mod"
+
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: latest
+
+  go-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          check-latest: true
+          go-version-file: "go.mod"
+
+      - name: Run go test
+        run: go test $(go list ./... | grep -Ev "github.com/metatube-community/metatube-sdk-go/translate")
