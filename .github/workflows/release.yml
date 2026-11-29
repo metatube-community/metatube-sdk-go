@@ -1,5 +1,4 @@
 name: Release
-run-name: Release ${{ inputs.bump }}${{ inputs.commit && format(' at {0}', inputs.commit) || '' }}
 
 on:
   workflow_dispatch:
