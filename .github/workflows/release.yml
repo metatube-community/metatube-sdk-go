@@ -29,7 +29,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
-      previous: ${{ steps.version.outputs.previous }}
       sha: ${{ steps.version.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -74,7 +73,6 @@ jobs:
             const changes = (await git('log', '--reverse', '--format=%s', `${latest}..${sha}`)).split('\n');
 
             core.setOutput('version', version);
-            core.setOutput('previous', latest);
             core.setOutput('sha', sha);
             await core.summary
               .addTable([
@@ -99,6 +97,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.SHA }}
+          fetch-depth: 0
 
       - name: Setup Go
         uses: actions/setup-go@v7
@@ -109,13 +108,18 @@ jobs:
       - name: Build
         run: make -j$(nproc) releases BUILD_VERSION=${VERSION}
 
+      - name: Generate release notes
+        id: notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          args: --unreleased --tag v${{ env.VERSION }}
+
       - name: Upload release
         uses: softprops/action-gh-release@v3
         with:
+          body_path: ${{ steps.notes.outputs.changelog }}
           tag_name: v${{ env.VERSION }}
           target_commitish: ${{ env.SHA }}
-          generate_release_notes: true
-          previous_tag: ${{ needs.version.outputs.previous }}
           files: build/*
 
       - uses: actions/upload-artifact@v7
