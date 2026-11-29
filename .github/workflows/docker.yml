@@ -4,8 +4,11 @@ on:
   push:
     branches:
       - "main"
-    tags:
-      - "*"
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -25,6 +28,7 @@ jobs:
       - name: Check out code into the Go module directory
         uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.version && format('v{0}', inputs.version) || '' }}
           fetch-depth: 0
 
       - name: Set up QEMU
@@ -50,8 +54,8 @@ jobs:
         with:
           images: ghcr.io/metatube-community/metatube-server
           tags: |
-            type=raw,value=dev,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
+            type=raw,value=dev,enable=${{ github.event_name == 'push' }}
+            type=semver,pattern={{version}},value=v${{ inputs.version }},enable=${{ github.event_name != 'push' }}
 
       - name: Build and Push
         uses: docker/build-push-action@v7

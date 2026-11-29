@@ -127,6 +127,17 @@ jobs:
           name: release
           path: build/*
 
+  docker:
+    needs:
+      - version
+      - release
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
   sync-release:
     needs:
       - version
