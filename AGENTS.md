@@ -83,6 +83,8 @@ Comments are there to make the code easier to understand, so keep them short and
 ## Workflows
 
 - Order a workflow's top-level keys as in GitHub's workflow syntax docs: `name`, `run-name`, `on`, `permissions`, `env`, `defaults`, `concurrency`, `jobs`.
+- Leave `actions/checkout` and `setup-*` steps unnamed; name every other step, starting with a verb, e.g., `Run go test`.
+- Write short lists of scalars in flow style, e.g., `branches: [main]`.
 
 ## Git
 
