@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  ghcr-cleanup:
+  ghcr:
     runs-on: ubuntu-latest
     steps:
       - name: Delete untagged images
