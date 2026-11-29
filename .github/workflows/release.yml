@@ -1,25 +1,103 @@
-name: Publish Go Releases
+name: Release
 
 on:
-  push:
-    tags:
-      - "*"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump"
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      commit:
+        description: "Commit SHA"
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      sha: ${{ steps.version.outputs.sha }}
     steps:
-      - name: Check out code into the Go module directory
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
+
+      - name: Install semver
+        run: npm install --no-save semver
+
+      - name: Generate version
+        id: version
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const semver = require('semver');
+            const { bump, commit } = context.payload.inputs;
+            const git = async (...args) => (await exec.getExecOutput('git', args, { silent: true })).stdout.trim();
+            const isAncestor = async (a, b) =>
+              (await exec.exec('git', ['merge-base', '--is-ancestor', a, b], { ignoreReturnCode: true, silent: true }))
+              === 0;
+
+            const ref = commit?.trim() || 'origin/main';
+            const sha = await git('rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`)
+              .catch(() => '');
+            if (!sha) {
+              return core.setFailed(`Unknown commit: ${ref}`);
+            }
+            if (!(await isAncestor(sha, 'origin/main'))) {
+              return core.setFailed(`${sha} is not on main`);
+            }
+
+            const latest = semver.maxSatisfying((await git('tag', '--list', 'v*')).split('\n'), '*');
+            if (!latest) {
+              return core.setFailed('No vX.Y.Z tag found');
+            }
+            if (!(await isAncestor(latest, sha))) {
+              return core.setFailed(`${sha} is older than ${latest}`);
+            }
+            const log = await git('log', '--reverse', '--format=%s', `${latest}..${sha}`);
+            if (!log) {
+              return core.setFailed(`${sha} has no new commits after ${latest}`);
+            }
+
+            const tag = `v${semver.inc(latest, bump)}`;
+            core.setOutput('tag', tag);
+            core.setOutput('sha', sha);
+            await core.summary
+              .addTable([
+                ['Version', `${latest} → ${tag}`],
+                ['Bump', bump],
+                ['Commit', sha],
+              ])
+              .addHeading('Changes', 3)
+              .addList(log.split('\n'))
+              .write();
+
+  release:
+    needs: version
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      SHA: ${{ needs.version.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
           fetch-depth: 0
 
       - name: Setup Go
@@ -29,14 +107,51 @@ jobs:
           go-version-file: "go.mod"
 
       - name: Build
-        run: make -j$(nproc) releases
+        run: make -j"$(nproc)" releases BUILD_VERSION="${TAG#v}"
 
-      - name: Upload Releases
+      - name: Generate release notes
+        id: notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          args: --unreleased --tag ${{ env.TAG }}
+
+      - name: Upload release
         uses: softprops/action-gh-release@v3
         with:
-          body: _Auto Released by Actions_
+          body_path: ${{ steps.notes.outputs.changelog }}
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ env.SHA }}
           files: build/*
-          draft: false
-          prerelease: false
+
+  docker:
+    needs:
+      - version
+      - release
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/docker.yml
+    with:
+      tag: ${{ needs.version.outputs.tag }}
+
+  sync-release:
+    needs:
+      - version
+      - release
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - name: Download release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${TAG}" --repo "${GITHUB_REPOSITORY}" --dir build
+
+      - name: Upload release
+        uses: softprops/action-gh-release@v3
+        with:
+          body: https://github.com/${{ github.repository }}/releases/tag/${{ env.TAG }}
+          tag_name: ${{ env.TAG }}
+          files: build/*
           repository: metatube-community/metatube-server-releases
           token: ${{ secrets.ORG_PAT }}
