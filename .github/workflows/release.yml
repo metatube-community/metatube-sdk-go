@@ -64,8 +64,10 @@ jobs:
             if (!latest) {
               return core.setFailed('No vX.Y.Z tag found');
             }
-            const log = (await isAncestor(latest, sha))
-              && (await git('log', '--reverse', '--format=%s', `${latest}..${sha}`));
+            if (!(await isAncestor(latest, sha))) {
+              return core.setFailed(`${sha} is older than ${latest}`);
+            }
+            const log = await git('log', '--reverse', '--format=%s', `${latest}..${sha}`);
             if (!log) {
               return core.setFailed(`${sha} has no new commits after ${latest}`);
             }
