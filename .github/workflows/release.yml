@@ -114,6 +114,9 @@ jobs:
         uses: orhun/git-cliff-action@v4
         with:
           args: --unreleased --tag ${{ env.TAG }}
+        env:
+          GITHUB_REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Upload release
         uses: softprops/action-gh-release@v3
