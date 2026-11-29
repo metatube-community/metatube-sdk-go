@@ -20,6 +20,9 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(deps)"
+    labels:
+      - "dependencies"
+      - "go"
     groups:
       go-modules:
         patterns:
