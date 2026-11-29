@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/gocolly/colly/v2"
-	"github.com/nlnwa/whatwg-url/url"
+	"github.com/nationallibraryofnorway/whatwg-url/url"
 	"golang.org/x/text/language"
 
 	"github.com/metatube-community/metatube-sdk-go/common/parser"
