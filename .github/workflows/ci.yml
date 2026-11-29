@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           check-latest: true
-          go-version-file: "go.mod"
+          go-version: stable
 
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           check-latest: true
-          go-version-file: "go.mod"
+          go-version: stable
 
       - name: Run go test
         run: go test $(go list ./... | grep -Ev "github.com/metatube-community/metatube-sdk-go/translate")
