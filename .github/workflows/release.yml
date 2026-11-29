@@ -99,7 +99,8 @@ jobs:
           ref: ${{ env.SHA }}
           fetch-depth: 0
 
-      - uses: actions/setup-go@v7
+      - name: Setup Go
+        uses: actions/setup-go@v7
         with:
           check-latest: true
           go-version-file: "go.mod"
