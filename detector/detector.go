@@ -6,7 +6,7 @@ import (
 	"math"
 
 	"github.com/disintegration/imaging"
-	pigo "github.com/esimov/pigo/core"
+	pigo "github.com/esimov/pigo/pkg"
 
 	"github.com/metatube-community/metatube-sdk-go/collection/slices"
 	"github.com/metatube-community/metatube-sdk-go/common/cluster"
@@ -24,7 +24,7 @@ const (
 var classifier *pigo.Pigo
 
 func init() {
-	classifier, _ = pigo.NewPigo().Unpack(cascade)
+	classifier = pigo.UnpackCascade()
 }
 
 func detectFaces(params *pigo.CascadeParams, angles ...float64) []pigo.Detection {
@@ -36,7 +36,7 @@ func detectFaces(params *pigo.CascadeParams, angles ...float64) []pigo.Detection
 	detect := func(angle float64) []pigo.Detection {
 		// Run the classifier over the obtained leaf nodes and return the detection results.
 		// The result contains quadruplets representing the row, column, scale and detection score.
-		return classifier.RunCascade(*params, angle)
+		return classifier.RunClassifier(params, angle)
 	}
 	return slices.Flatten(parallel.Parallel(detect, angles...))
 }

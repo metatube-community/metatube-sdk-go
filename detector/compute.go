@@ -3,7 +3,7 @@ package detector
 import (
 	"image"
 
-	pigo "github.com/esimov/pigo/core"
+	pigo "github.com/esimov/pigo/pkg"
 
 	"github.com/metatube-community/metatube-sdk-go/common/cluster"
 	"github.com/metatube-community/metatube-sdk-go/detector/internal/position"
