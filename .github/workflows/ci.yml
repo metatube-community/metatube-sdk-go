@@ -61,5 +61,5 @@ jobs:
           check-latest: true
           go-version: stable
 
-      - name: Run go test
+      - name: Run Go tests
         run: go test $(go list ./... | grep -Ev "github.com/metatube-community/metatube-sdk-go/translate")
