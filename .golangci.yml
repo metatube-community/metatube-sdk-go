@@ -1,4 +1,5 @@
 version: "2"
+
 linters:
   default: none
   enable:
@@ -9,14 +10,7 @@ linters:
     - unconvert
     - unused
     - usestdlibvars
-  exclusions:
-    generated: lax
-    presets:
-      - comments
-      - common-false-positives
-      - legacy
-      - std-error-handling
-    paths: []
+
 formatters:
   enable:
     - gci
@@ -26,8 +20,4 @@ formatters:
       sections:
         - standard
         - default
-        - prefix(github.com/metatube-community/metatube-sdk-go)
-      custom-order: true
-  exclusions:
-    generated: lax
-    paths: []
+        - localmodule
