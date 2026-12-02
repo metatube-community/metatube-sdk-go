@@ -1,6 +1,6 @@
 FROM --platform=$BUILDPLATFORM golang:alpine AS builder
 
-RUN apk add --update --no-cache --no-progress make git
+RUN apk add --no-cache --no-progress make git
 
 WORKDIR /src
 
@@ -13,9 +13,9 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 FROM alpine:latest
 
-COPY --from=builder /src/build/metatube-server .
+RUN apk add --no-cache --no-progress ca-certificates tzdata
 
-RUN apk add --update --no-cache --no-progress ca-certificates tzdata
+COPY --from=builder /src/build/metatube-server /metatube-server
 
 ENV GIN_MODE=release
 ENV PORT=8080
