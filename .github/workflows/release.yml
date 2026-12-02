@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   version:
+    name: Version
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
@@ -86,6 +87,7 @@ jobs:
               .write();
 
   release:
+    name: Release
     needs: version
     runs-on: ubuntu-latest
     environment: release
@@ -128,6 +130,7 @@ jobs:
           files: build/*
 
   docker:
+    name: Docker
     needs:
       - version
       - release
