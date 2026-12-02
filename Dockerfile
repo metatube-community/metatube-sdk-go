@@ -19,7 +19,7 @@ COPY --from=builder /src/build/metatube-server /metatube-server
 
 ENV GIN_MODE=release
 ENV PORT=8080
-# Pass TOKEN at runtime, not in the image.
+# Pass TOKEN at runtime.
 # ENV TOKEN=""
 ENV DSN=""
 ENV REQUEST_TIMEOUT=""
