@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   commitlint:
+    name: Commitlint
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -33,6 +34,7 @@ jobs:
           printf '%s\n' "${MESSAGE}" | head -n 1 | npx commitlint
 
   golangci-lint:
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -50,6 +52,7 @@ jobs:
           version: latest
 
   go-test:
+    name: Test
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
