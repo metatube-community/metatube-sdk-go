@@ -257,8 +257,7 @@ func (fz *FANZA) getDigitalMovieInfoByURL(rawURL string) (*model.MovieInfo, erro
 }
 
 func (fz *FANZA) getMonoMovieInfoByURL(rawURL string) (info *model.MovieInfo, err error) {
-	id, err := fz.ParseMovieIDFromURL(rawURL)
-	if err != nil {
+	if _, err = fz.ParseMovieIDFromURL(rawURL); err != nil {
 		return
 	}
 
@@ -284,13 +283,23 @@ func (fz *FANZA) getMonoMovieInfoByURL(rawURL string) (info *model.MovieInfo, er
 	})
 
 	// Thumb
-	c.OnXML(fmt.Sprintf(`//*[@id="package-src-%s"]`, id), func(e *colly.XMLElement) {
-		info.ThumbURL = e.Request.AbsoluteURL(e.Attr("src"))
+	c.OnXML(`//*[@id="sample-image-block"]//a[@name="package-image"]/img`, func(e *colly.XMLElement) {
+		if src := e.Attr("data-lazy"); src != "" { // src is a placeholder gif
+			info.ThumbURL = e.Request.AbsoluteURL(src)
+		}
 	})
 
 	// Cover
-	c.OnXML(fmt.Sprintf(`//*[@id="%s"]`, id), func(e *colly.XMLElement) {
-		info.CoverURL = e.Request.AbsoluteURL(PreviewSrc(e.Attr("href")))
+	c.OnXML(`//*[@id="fn-sampleImage-imagebox"]/img`, func(e *colly.XMLElement) {
+		info.CoverURL = e.Request.AbsoluteURL(e.Attr("src"))
+	})
+
+	// Cover (fallback)
+	c.OnXML(`//img[starts-with(@id, "package-src-")]`, func(e *colly.XMLElement) {
+		if info.CoverURL != "" {
+			return // ignore if not empty.
+		}
+		info.CoverURL = e.Request.AbsoluteURL(e.Attr("src"))
 	})
 
 	// Fields
@@ -404,33 +413,12 @@ func (fz *FANZA) getMonoMovieInfoByURL(rawURL string) (info *model.MovieInfo, er
 		info.Summary = e.Attr("content")
 	})
 
-	// Thumb (fallback)
-	c.OnXML(`//*[@id="sample-video"]//img`, func(e *colly.XMLElement) {
-		if info.ThumbURL != "" {
-			return // ignore if not empty.
-		}
-		if !strings.HasPrefix(e.Attr("id"), "package-src") {
-			return // probably not our img.
-		}
-		info.ThumbURL = e.Request.AbsoluteURL(e.Attr("src"))
-	})
-
-	// Cover (fallback)
-	c.OnXML(`//*[@id="sample-video"]//a[@name="package-image"]`, func(e *colly.XMLElement) {
+	// Cover (fallback again)
+	c.OnXML(`//meta[@property="og:image"]`, func(e *colly.XMLElement) {
 		if info.CoverURL != "" {
 			return // ignore if not empty.
 		}
-		if href := e.Attr("href"); strings.HasSuffix(href, ".jpg") {
-			info.CoverURL = e.Request.AbsoluteURL(href)
-		}
-	})
-
-	// Thumb (fallback again)
-	c.OnXML(`//meta[@property="og:image"]`, func(e *colly.XMLElement) {
-		if info.ThumbURL != "" {
-			return // ignore if not empty.
-		}
-		info.ThumbURL = e.Request.AbsoluteURL(e.Attr("content"))
+		info.CoverURL = e.Request.AbsoluteURL(e.Attr("content"))
 	})
 
 	// Preview Video (DVD)
@@ -878,43 +866,6 @@ func (fz *FANZA) parseScoreFromURL(s string) float64 {
 		score = score / 10.0
 	}
 	return score
-}
-
-// Deprecated: this is unneeded.
-//
-//nolint:unused // ignore unused warning for this function.
-func (fz *FANZA) updateWithAWSImgSrc(info *model.MovieInfo) {
-	start := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
-	if time.Time(info.ReleaseDate).Before(start) {
-		return // ignore movies released before this date.
-	}
-	if !strings.Contains(info.Homepage, "/digital/videoa") {
-		return // ignore non-digital/videoa typed movies.
-	}
-	c := fz.ClonedCollector()
-	c.Async = true
-	c.ParseHTTPErrorResponse = false
-	c.OnResponseHeaders(func(r *colly.Response) {
-		if r.Headers.Get("Content-Type") != "image/jpeg" {
-			return // ignore non-image/jpeg contents.
-		}
-		length, _ := strconv.Atoi(r.Headers.Get("Content-Length"))
-		switch {
-		case strings.HasSuffix(info.ThumbURL, path.Base(r.Request.URL.Path)) && length > 100*units.KiB:
-			info.BigThumbURL = r.Request.URL.String()
-		case strings.HasSuffix(info.CoverURL, path.Base(r.Request.URL.Path)) && length > 500*units.KiB:
-			info.BigCoverURL = r.Request.URL.String()
-		}
-		// abort to prevent image content from being downloaded.
-		r.Request.Abort()
-	})
-	c.Visit(strings.ReplaceAll(info.ThumbURL,
-		"https://pics.dmm.co.jp/",
-		"https://awsimgsrc.dmm.co.jp/pics_dig/"))
-	c.Visit(strings.ReplaceAll(info.CoverURL,
-		"https://pics.dmm.co.jp/",
-		"https://awsimgsrc.dmm.co.jp/pics_dig/"))
-	c.Wait()
 }
 
 // getImageSizeByURL retrieves the image size from the Content-Length header of a given URL.
