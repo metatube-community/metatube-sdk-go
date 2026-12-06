@@ -868,6 +868,43 @@ func (fz *FANZA) parseScoreFromURL(s string) float64 {
 	return score
 }
 
+// Deprecated: this is unneeded.
+//
+//nolint:unused // ignore unused warning for this function.
+func (fz *FANZA) updateWithAWSImgSrc(info *model.MovieInfo) {
+	start := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
+	if time.Time(info.ReleaseDate).Before(start) {
+		return // ignore movies released before this date.
+	}
+	if !strings.Contains(info.Homepage, "/digital/videoa") {
+		return // ignore non-digital/videoa typed movies.
+	}
+	c := fz.ClonedCollector()
+	c.Async = true
+	c.ParseHTTPErrorResponse = false
+	c.OnResponseHeaders(func(r *colly.Response) {
+		if r.Headers.Get("Content-Type") != "image/jpeg" {
+			return // ignore non-image/jpeg contents.
+		}
+		length, _ := strconv.Atoi(r.Headers.Get("Content-Length"))
+		switch {
+		case strings.HasSuffix(info.ThumbURL, path.Base(r.Request.URL.Path)) && length > 100*units.KiB:
+			info.BigThumbURL = r.Request.URL.String()
+		case strings.HasSuffix(info.CoverURL, path.Base(r.Request.URL.Path)) && length > 500*units.KiB:
+			info.BigCoverURL = r.Request.URL.String()
+		}
+		// abort to prevent image content from being downloaded.
+		r.Request.Abort()
+	})
+	c.Visit(strings.ReplaceAll(info.ThumbURL,
+		"https://pics.dmm.co.jp/",
+		"https://awsimgsrc.dmm.co.jp/pics_dig/"))
+	c.Visit(strings.ReplaceAll(info.CoverURL,
+		"https://pics.dmm.co.jp/",
+		"https://awsimgsrc.dmm.co.jp/pics_dig/"))
+	c.Wait()
+}
+
 // getImageSizeByURL retrieves the image size from the Content-Length header of a given URL.
 func (fz *FANZA) getImageSizeByURL(imgURL string) (size int) {
 	c := fz.ClonedCollector()
