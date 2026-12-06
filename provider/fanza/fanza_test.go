@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/metatube-community/metatube-sdk-go/model"
 	"github.com/metatube-community/metatube-sdk-go/provider/internal/testkit"
 )
 
@@ -125,6 +126,19 @@ func TestFANZA_SearchMovie(t *testing.T) {
 		"HMN-686",
 		"START-285",
 	})
+}
+
+func TestSortMovieSearchResults(t *testing.T) {
+	results := []*model.MovieSearchResult{ // as returned by the site for NACT-224
+		{ID: "h_237nact224tkt", Homepage: "https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=h_237nact224tkt/"},
+		{ID: "h_237nact224tk", Homepage: "https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=h_237nact224tk/"},
+		{ID: "h_237nact224", Homepage: "https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=h_237nact224/"},
+		{ID: "h_237nact224bod", Homepage: "https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=h_237nact224bod/"},
+		{ID: "h_237nact00224", Homepage: "https://video.dmm.co.jp/av/content/?id=h_237nact00224"},
+	}
+	(&FANZA{}).sortMovieSearchResults("nact00224#", results)
+	assert.Equal(t, "h_237nact00224", results[0].ID)
+	assert.Equal(t, "h_237nact224", results[1].ID)
 }
 
 func TestFANZA_GetMovieReviewsByURL(t *testing.T) {
