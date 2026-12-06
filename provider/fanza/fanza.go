@@ -142,7 +142,7 @@ func (fz *FANZA) ParseMovieIDFromURL(rawURL string) (id string, err error) {
 	if err != nil {
 		return
 	}
-	if IsDigitalVideoURL(homepage.String()) {
+	if IsVideoURL(homepage.String()) {
 		id = fz.NormalizeMovieID(
 			homepage.Query().Get("id"))
 	} else if sub := regexp.
@@ -154,7 +154,7 @@ func (fz *FANZA) ParseMovieIDFromURL(rawURL string) (id string, err error) {
 }
 
 func (fz *FANZA) GetMovieInfoByURL(rawURL string) (*model.MovieInfo, error) {
-	if IsDigitalVideoURL(rawURL) {
+	if IsVideoURL(rawURL) {
 		return fz.getDigitalMovieInfoByURL(rawURL)
 	}
 	return fz.getMonoMovieInfoByURL(rawURL)
@@ -724,15 +724,12 @@ func (fz *FANZA) sortMovieSearchResults(keyword string, results []*model.MovieSe
 	}
 	r := regexp.MustCompile(`(?i)([A-Z]+)0*([1-9]*)`)
 	x := r.ReplaceAllString(keyword, "${1}${2}")
-	isDigital := func(s string) bool {
-		return IsDigitalVideoURL(s) || strings.HasPrefix(s, baseDigitalURL)
-	}
 	sort.SliceStable(results, func(i, j int) bool {
 		a := r.ReplaceAllString(results[i].ID, "${1}${2}")
 		b := r.ReplaceAllString(results[j].ID, "${1}${2}")
 		if a == b {
 			// prefer digital results.
-			return isDigital(results[i].Homepage) && !isDigital(results[j].Homepage)
+			return IsDigitalURL(results[i].Homepage) && !IsDigitalURL(results[j].Homepage)
 		}
 		return comparer.Compare(a, x) > comparer.Compare(b, x)
 	})
@@ -748,7 +745,7 @@ func (fz *FANZA) GetMovieReviewsByID(id string) (reviews []*model.MovieReviewDet
 }
 
 func (fz *FANZA) GetMovieReviewsByURL(rawURL string) (reviews []*model.MovieReviewDetail, err error) {
-	if IsDigitalVideoURL(rawURL) {
+	if IsVideoURL(rawURL) {
 		return fz.getDigitalMovieReviewsByURL(rawURL)
 	}
 	return fz.getMonoMovieReviewsByURL(rawURL)
@@ -1003,8 +1000,14 @@ func (fz *FANZA) digitalRedirectFunc(req *http.Request, _ []*http.Request) error
 	return nil
 }
 
-func IsDigitalVideoURL(url string) bool {
+// IsVideoURL reports whether url is on the video.dmm.co.jp site.
+func IsVideoURL(url string) bool {
 	return strings.HasPrefix(url, videoURL)
+}
+
+// IsDigitalURL reports whether url is a digital product, on either the video site or a legacy /digital/ page.
+func IsDigitalURL(url string) bool {
+	return IsVideoURL(url) || strings.HasPrefix(url, baseDigitalURL)
 }
 
 // ParseNumber parses FANZA-formatted id to general ID.
