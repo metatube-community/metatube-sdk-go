@@ -1005,7 +1005,7 @@ func IsVideoURL(url string) bool {
 	return strings.HasPrefix(url, videoURL)
 }
 
-// IsDigitalURL reports whether url is a digital product, on either the video site or a legacy /digital/ page.
+// IsDigitalURL reports whether url is a digital product.
 func IsDigitalURL(url string) bool {
 	return IsVideoURL(url) || strings.HasPrefix(url, baseDigitalURL)
 }
