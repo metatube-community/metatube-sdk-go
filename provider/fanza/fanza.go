@@ -257,8 +257,7 @@ func (fz *FANZA) getDigitalMovieInfoByURL(rawURL string) (*model.MovieInfo, erro
 }
 
 func (fz *FANZA) getMonoMovieInfoByURL(rawURL string) (info *model.MovieInfo, err error) {
-	id, err := fz.ParseMovieIDFromURL(rawURL)
-	if err != nil {
+	if _, err = fz.ParseMovieIDFromURL(rawURL); err != nil {
 		return
 	}
 
@@ -284,13 +283,23 @@ func (fz *FANZA) getMonoMovieInfoByURL(rawURL string) (info *model.MovieInfo, er
 	})
 
 	// Thumb
-	c.OnXML(fmt.Sprintf(`//*[@id="package-src-%s"]`, id), func(e *colly.XMLElement) {
-		info.ThumbURL = e.Request.AbsoluteURL(e.Attr("src"))
+	c.OnXML(`//*[@id="sample-image-block"]//a[@name="package-image"]/img`, func(e *colly.XMLElement) {
+		if src := e.Attr("data-lazy"); src != "" { // `src` is a placeholder gif
+			info.ThumbURL = e.Request.AbsoluteURL(src)
+		}
 	})
 
 	// Cover
-	c.OnXML(fmt.Sprintf(`//*[@id="%s"]`, id), func(e *colly.XMLElement) {
-		info.CoverURL = e.Request.AbsoluteURL(PreviewSrc(e.Attr("href")))
+	c.OnXML(`//*[@id="fn-sampleImage-imagebox"]/img`, func(e *colly.XMLElement) {
+		info.CoverURL = e.Request.AbsoluteURL(e.Attr("src"))
+	})
+
+	// Cover (fallback)
+	c.OnXML(`//img[starts-with(@id, "package-src-")]`, func(e *colly.XMLElement) {
+		if info.CoverURL != "" {
+			return // ignore if not empty.
+		}
+		info.CoverURL = e.Request.AbsoluteURL(e.Attr("src"))
 	})
 
 	// Fields
@@ -404,33 +413,12 @@ func (fz *FANZA) getMonoMovieInfoByURL(rawURL string) (info *model.MovieInfo, er
 		info.Summary = e.Attr("content")
 	})
 
-	// Thumb (fallback)
-	c.OnXML(`//*[@id="sample-video"]//img`, func(e *colly.XMLElement) {
-		if info.ThumbURL != "" {
-			return // ignore if not empty.
-		}
-		if !strings.HasPrefix(e.Attr("id"), "package-src") {
-			return // probably not our img.
-		}
-		info.ThumbURL = e.Request.AbsoluteURL(e.Attr("src"))
-	})
-
-	// Cover (fallback)
-	c.OnXML(`//*[@id="sample-video"]//a[@name="package-image"]`, func(e *colly.XMLElement) {
+	// Cover (fallback again)
+	c.OnXML(`//meta[@property="og:image"]`, func(e *colly.XMLElement) {
 		if info.CoverURL != "" {
 			return // ignore if not empty.
 		}
-		if href := e.Attr("href"); strings.HasSuffix(href, ".jpg") {
-			info.CoverURL = e.Request.AbsoluteURL(href)
-		}
-	})
-
-	// Thumb (fallback again)
-	c.OnXML(`//meta[@property="og:image"]`, func(e *colly.XMLElement) {
-		if info.ThumbURL != "" {
-			return // ignore if not empty.
-		}
-		info.ThumbURL = e.Request.AbsoluteURL(e.Attr("content"))
+		info.CoverURL = e.Request.AbsoluteURL(e.Attr("content"))
 	})
 
 	// Preview Video (DVD)

@@ -50,6 +50,8 @@ func TestFANZA_GetMovieInfoByURL(t *testing.T) {
 			"https://www.dmm.co.jp/digital/videoa/-/detail/=/cid=ipvr00231/",
 			"https://www.dmm.co.jp/mono/anime/-/detail/=/cid=196glod0323t/",
 			"https://www.dmm.co.jp/digital/videoc/-/detail/=/cid=fuyu079/",
+			"https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=h_237nact224/",
+			"https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=tkmida942/",
 		},
 			testkit.FieldsNotEmpty("preview_images", "actors", "genres"),
 			testkit.FieldsNotEmptyAny("maker", "label", "series"),
