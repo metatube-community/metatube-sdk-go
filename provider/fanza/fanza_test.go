@@ -126,7 +126,7 @@ func TestFANZA_SearchMovie(t *testing.T) {
 	})
 }
 
-func TestFANZA_sortMovieSearchResults(t *testing.T) {
+func TestSortMovieSearchResults(t *testing.T) {
 	results := []*model.MovieSearchResult{ // as returned by the site for NACT-224
 		{ID: "h_237nact224tkt", Homepage: "https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=h_237nact224tkt/"},
 		{ID: "h_237nact224tk", Homepage: "https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=h_237nact224tk/"},
