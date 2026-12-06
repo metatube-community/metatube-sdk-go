@@ -284,7 +284,7 @@ func (fz *FANZA) getMonoMovieInfoByURL(rawURL string) (info *model.MovieInfo, er
 
 	// Thumb
 	c.OnXML(`//*[@id="sample-image-block"]//a[@name="package-image"]/img`, func(e *colly.XMLElement) {
-		if src := e.Attr("data-lazy"); src != "" { // src is a placeholder gif
+		if src := e.Attr("data-lazy"); src != "" { // `src` is a placeholder gif
 			info.ThumbURL = e.Request.AbsoluteURL(src)
 		}
 	})
