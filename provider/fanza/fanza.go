@@ -724,15 +724,17 @@ func (fz *FANZA) sortMovieSearchResults(keyword string, results []*model.MovieSe
 	}
 	r := regexp.MustCompile(`(?i)([A-Z]+)0*([1-9]*)`)
 	x := r.ReplaceAllString(keyword, "${1}${2}")
+	isDigital := func(s string) bool {
+		return IsDigitalVideoURL(s) || strings.HasPrefix(s, baseDigitalURL)
+	}
 	sort.SliceStable(results, func(i, j int) bool {
 		a := r.ReplaceAllString(results[i].ID, "${1}${2}")
 		b := r.ReplaceAllString(results[j].ID, "${1}${2}")
 		if a == b {
 			// prefer digital results.
-			return strings.Contains(results[i].Homepage, "/digital/") ||
-				!strings.Contains(results[j].Homepage, "/digital/")
+			return isDigital(results[i].Homepage) && !isDigital(results[j].Homepage)
 		}
-		return comparer.Compare(a, x) >= comparer.Compare(b, x)
+		return comparer.Compare(a, x) > comparer.Compare(b, x)
 	})
 }
 
