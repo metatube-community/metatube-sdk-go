@@ -49,6 +49,31 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
+  /healthz:
+    get:
+      tags: [System]
+      operationId: getHealth
+      summary: Check that the server is up
+      responses:
+        '200':
+          description: Server is healthy.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [status]
+                    properties:
+                      status:
+                        type: string
+                        const: ok
+
   /v1/modules:
     get:
       tags: [System]
