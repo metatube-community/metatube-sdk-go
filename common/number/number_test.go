@@ -203,6 +203,9 @@ func TestTrim(t *testing.T) {
 		{"hhd800.com@SSIS-329-LTX-4K.mp4", "SSIS-329"},
 		{"FC2-PPV-123456-LTX.mp4", "FC2-123456"},
 		{"ABP-030-BasicVSR++", "ABP-030"},
+		{"WWW.98T.LA@MIMK-116_restored", "MIMK-116"},
+		{"MIMK-116-restored.mp4", "MIMK-116"},
+		{"MIMK-116_restore", "MIMK-116"},
 		{"LTX-030", "LTX-030"}, // prefix must be kept.
 	} {
 		assert.Equal(t, unit.want, Trim(unit.orig), unit.orig)
