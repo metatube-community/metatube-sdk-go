@@ -34,7 +34,7 @@ func Unmarshal[T ~string | ~[]byte](code T, expr string, v any, opts ...Option) 
 	if _, ok := errors.AsType[*sobek.InterruptedError](runErr); ok {
 		return runErr
 	}
-	// Scripts often fail after defining what expr needs, e.g., on browser APIs.
+	// expr may still be defined after a script error.
 	if err := r.Unmarshal(ctx, expr, v); err != nil {
 		return errors.Join(err, runErr)
 	}
