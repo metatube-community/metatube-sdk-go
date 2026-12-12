@@ -27,6 +27,9 @@ func New(app *engine.Engine, v auth.Validator) *gin.Engine {
 		r.NoMethod(notAllowed())
 	}
 
+	// health check, registered before the redirection middleware
+	r.GET("/healthz", cacheNoStore(), getHealth())
+
 	// redirection middleware
 	r.Use(redirect(app))
 
@@ -113,6 +116,14 @@ func getIndex(app *engine.Engine) gin.HandlerFunc {
 				"app":     app.String(),
 				"version": V.BuildString(),
 			},
+		})
+	}
+}
+
+func getHealth() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.JSON(http.StatusOK, &responseMessage{
+			Data: gin.H{"status": "ok"},
 		})
 	}
 }
