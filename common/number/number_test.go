@@ -207,6 +207,18 @@ func TestTrim(t *testing.T) {
 		{"MIMK-116-restored.mp4", "MIMK-116"},
 		{"MIMK-116_restore", "MIMK-116"},
 		{"www.98T.la@www.98t.la@miaa-513_restored_wm.strm", "miaa-513"},
+		{"489155.com@SSIS-468-4K60-LTX.strm", "SSIS-468"},
+		{"FSET-579_restoredLTX.strm", "FSET-579"},
+		{"ssni-935_restored_wmLTX.strm", "ssni-935"},
+		{"DVAJ-737_LTXrestored.strm", "DVAJ-737"},
+		{"ABW-047-LTXmp4.strm", "ABW-047"},
+		{"www.98T.la@SDDE-372_Jasna-LTX.strm", "SDDE-372"},
+		{"www.98T.la@SVVRT-091_Jasna.strm", "SVVRT-091"},
+		{"RKI-248_restored_ja_ltx.strm", "RKI-248"},
+		{"MIDV-187_JA0.13.0-LTX.strm", "MIDV-187"},
+		{"www.98T.la@[LTX]team056.HD_restored（有水印）.strm", "team056"},
+		{"JUFD962.FHD_restored_wmLTX.strm", "JUFD962"},
+		{"SSNI-618-LTX-60FPS-BD.strm", "SSNI-618"},
 		{"WM-123", "WM-123"},
 		{"LTX-030", "LTX-030"}, // prefix must be kept.
 	} {
