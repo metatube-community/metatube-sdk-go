@@ -206,6 +206,8 @@ func TestTrim(t *testing.T) {
 		{"WWW.98T.LA@MIMK-116_restored", "MIMK-116"},
 		{"MIMK-116-restored.mp4", "MIMK-116"},
 		{"MIMK-116_restore", "MIMK-116"},
+		{"www.98T.la@www.98t.la@miaa-513_restored_wm.strm", "miaa-513"},
+		{"WM-123", "WM-123"},
 		{"LTX-030", "LTX-030"}, // prefix must be kept.
 	} {
 		assert.Equal(t, unit.want, Trim(unit.orig), unit.orig)
