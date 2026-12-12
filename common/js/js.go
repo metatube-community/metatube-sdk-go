@@ -6,8 +6,6 @@ import (
 	"time"
 
 	"github.com/grafana/sobek"
-
-	"github.com/metatube-community/metatube-sdk-go/collection/maps"
 )
 
 // Unmarshal runs code and unmarshals the JSON value of expr into v.
@@ -16,7 +14,7 @@ func Unmarshal[T ~string | ~[]byte](code T, expr string, v any, opts ...Option) 
 		return errors.New("js: empty code")
 	}
 
-	o := options{timeout: 5 * time.Second, vars: maps.NewOrderedMap[string, any]()}
+	o := options{timeout: 5 * time.Second, vars: map[string]any{}}
 	for _, opt := range opts {
 		opt(&o)
 	}
@@ -25,7 +23,7 @@ func Unmarshal[T ~string | ~[]byte](code T, expr string, v any, opts ...Option) 
 	defer cancel()
 
 	r := NewRuntime()
-	for name, val := range o.vars.AllFromFront() {
+	for name, val := range o.vars {
 		if err := r.Set(ctx, name, val); err != nil {
 			return err
 		}
