@@ -64,27 +64,28 @@ func TestUnmarshalObjectTimeout(t *testing.T) {
 }
 
 func TestRuntime(t *testing.T) {
-	r := NewRuntime(context.Background())
-	assert.NoError(t, r.SetVar("movie_id", 1000))
-	assert.NoError(t, r.Run(`var movie = {id: movie_id}`))
+	ctx := context.Background()
+	r := NewRuntime()
+	assert.NoError(t, r.SetVar(ctx, "movie_id", 1000))
+	assert.NoError(t, r.Run(ctx, `var movie = {id: movie_id}`))
 
 	var movie struct {
 		ID int `json:"id"`
 	}
-	assert.NoError(t, r.UnmarshalObject("movie", &movie))
+	assert.NoError(t, r.UnmarshalObject(ctx, "movie", &movie))
 	assert.Equal(t, 1000, movie.ID)
 
 	// Later scripts reuse what earlier ones defined.
-	assert.NoError(t, r.Run(`movie.id += 1`))
-	assert.NoError(t, r.UnmarshalObject("movie", &movie))
+	assert.NoError(t, r.Run(ctx, `movie.id += 1`))
+	assert.NoError(t, r.UnmarshalObject(ctx, "movie", &movie))
 	assert.Equal(t, 1001, movie.ID)
 
-	// Scripts are interrupted once ctx is done.
-	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	// An interrupted call leaves the runtime usable.
+	timeoutCtx, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer cancel()
-	r = NewRuntime(ctx)
-	assert.ErrorIs(t, r.Run(`while (true) {}`), context.DeadlineExceeded)
-	assert.ErrorIs(t, r.UnmarshalObject("movie", &movie), context.DeadlineExceeded)
+	assert.ErrorIs(t, r.Run(timeoutCtx, `while (true) {}`), context.DeadlineExceeded)
+	assert.NoError(t, r.UnmarshalObject(ctx, "movie", &movie))
+	assert.Equal(t, 1001, movie.ID)
 }
 
 func TestRunVM(t *testing.T) {

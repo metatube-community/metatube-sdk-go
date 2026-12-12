@@ -10,31 +10,30 @@ import (
 	"github.com/grafana/sobek"
 )
 
-// Runtime runs scripts in one VM, so later calls see what earlier ones left.
+// Runtime is a JS runtime for running untrusted scripts.
 type Runtime struct {
-	ctx context.Context
-	vm  *sobek.Runtime
+	vm *sobek.Runtime
 }
 
-// NewRuntime returns a Runtime whose scripts are interrupted once ctx is done.
-func NewRuntime(ctx context.Context) *Runtime {
-	return &Runtime{ctx: ctx, vm: sobek.New()}
+// NewRuntime returns a new Runtime.
+func NewRuntime() *Runtime {
+	return &Runtime{vm: sobek.New()}
 }
 
 // SetVar sets the global variable name to v.
-func (r *Runtime) SetVar(name string, v any) error {
-	return r.do(func() error { return r.vm.Set(name, v) })
+func (r *Runtime) SetVar(ctx context.Context, name string, v any) error {
+	return r.do(ctx, func() error { return r.vm.Set(name, v) })
 }
 
 // Run runs the script code.
-func (r *Runtime) Run(code string) error {
-	_, err := r.run(code)
+func (r *Runtime) Run(ctx context.Context, code string) error {
+	_, err := r.run(ctx, code)
 	return err
 }
 
 // UnmarshalObject unmarshals the global variable name into v.
-func (r *Runtime) UnmarshalObject(name string, v any) error {
-	return r.do(func() error {
+func (r *Runtime) UnmarshalObject(ctx context.Context, name string, v any) error {
+	return r.do(ctx, func() error {
 		o := r.vm.Get(name)
 		if o == nil {
 			return fmt.Errorf("js: %s is not defined", name)
@@ -43,8 +42,8 @@ func (r *Runtime) UnmarshalObject(name string, v any) error {
 	})
 }
 
-func (r *Runtime) run(code string) (v sobek.Value, err error) {
-	err = r.do(func() error {
+func (r *Runtime) run(ctx context.Context, code string) (v sobek.Value, err error) {
+	err = r.do(ctx, func() error {
 		v, err = r.vm.RunString(code)
 		return err
 	})
@@ -52,13 +51,22 @@ func (r *Runtime) run(code string) (v sobek.Value, err error) {
 }
 
 // do calls fn, interrupting the scripts it runs once ctx is done.
-func (r *Runtime) do(fn func() error) (err error) {
-	if err := r.ctx.Err(); err != nil {
+func (r *Runtime) do(ctx context.Context, fn func() error) (err error) {
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 
-	stop := context.AfterFunc(r.ctx, func() { r.vm.Interrupt(r.ctx.Err()) })
-	defer stop()
+	interrupted := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() {
+		r.vm.Interrupt(ctx.Err())
+		close(interrupted)
+	})
+	defer func() {
+		if !stop() {
+			<-interrupted
+			r.vm.ClearInterrupt() // keep the VM usable for later calls
+		}
+	}()
 
 	defer func() {
 		if p := recover(); p != nil {
@@ -76,8 +84,8 @@ func (r *Runtime) do(fn func() error) (err error) {
 // RunVM calls fn with a new VM, interrupting the scripts it runs once ctx
 // is done.
 func RunVM(ctx context.Context, fn func(vm *sobek.Runtime) error) error {
-	r := NewRuntime(ctx)
-	return r.do(func() error { return fn(r.vm) })
+	r := NewRuntime()
+	return r.do(ctx, func() error { return fn(r.vm) })
 }
 
 // UnmarshalObject runs jsCode and unmarshals the global variable objName, or
@@ -90,15 +98,15 @@ func UnmarshalObject[T ~string | ~[]byte](jsCode T, objName string, i any) error
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	r := NewRuntime(ctx)
-	v, err := r.run(string(jsCode))
+	r := NewRuntime()
+	v, err := r.run(ctx, string(jsCode))
 	if _, ok := errors.AsType[*sobek.InterruptedError](err); objName != "" && !ok {
-		return r.UnmarshalObject(objName, i)
+		return r.UnmarshalObject(ctx, objName, i)
 	}
 	if err != nil {
 		return err
 	}
-	return r.do(func() error { return unmarshalValue(v, i) })
+	return r.do(ctx, func() error { return unmarshalValue(v, i) })
 }
 
 func unmarshalValue(v sobek.Value, i any) (err error) {
