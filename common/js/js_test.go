@@ -49,11 +49,18 @@ func TestUnmarshalObject(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "hello", data)
 	}
+
+	{
+		var v any
+		assert.EqualError(t, UnmarshalObject(`var abc = 1`, "xyz", &v), "js: xyz is not defined")
+	}
 }
 
 func TestUnmarshalObjectTimeout(t *testing.T) {
 	var v any
 	assert.ErrorIs(t, UnmarshalObject(`while (true) {}`, "", &v), context.DeadlineExceeded)
+	// Interrupts aren't ignored like other script errors.
+	assert.ErrorIs(t, UnmarshalObject(`var abc = 1; while (true) {}`, "abc", &v), context.DeadlineExceeded)
 }
 
 func TestRunVM(t *testing.T) {
@@ -89,6 +96,13 @@ func TestRunVM(t *testing.T) {
 		return err
 	})
 	assert.ErrorIs(t, err, context.Canceled)
+
+	// Catastrophic regexp matches time out.
+	err = RunVM(context.Background(), func(vm *sobek.Runtime) error {
+		_, err := vm.RunString(`/(a+)+$/.test('a'.repeat(50) + 'b')`)
+		return err
+	})
+	assert.ErrorContains(t, err, "match timeout")
 
 	// Other panics are returned as errors.
 	err = RunVM(context.Background(), func(*sobek.Runtime) error { panic("boom") })

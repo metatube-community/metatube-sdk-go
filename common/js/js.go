@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/dlclark/regexp2/v2"
 	"github.com/grafana/sobek"
 )
 
@@ -16,12 +17,15 @@ func RunVM(ctx context.Context, fn func(vm *sobek.Runtime) error) (err error) {
 	vm := sobek.New()
 
 	stop := context.AfterFunc(ctx, func() { vm.Interrupt(ctx.Err()) })
+	defer stop()
+
 	defer func() {
 		if r := recover(); r != nil {
-			err = fmt.Errorf("js: script panicked: %v", r)
-		}
-		if !stop() {
-			err = ctx.Err() // interrupted
+			if ie, ok := r.(*sobek.InterruptedError); ok {
+				err = ie // unwraps to ctx.Err()
+			} else {
+				err = fmt.Errorf("js: script panicked: %v", r)
+			}
 		}
 	}()
 
@@ -38,8 +42,8 @@ func UnmarshalObject[T ~string | ~[]byte](jsCode T, objName string, i any) error
 
 	return RunVM(ctx, func(vm *sobek.Runtime) error {
 		v, err := vm.RunString(string(jsCode))
-		if objName != "" {
-			// Script errors are ignored, as the rest of the script may need browser APIs.
+		if _, ok := errors.AsType[*sobek.InterruptedError](err); objName != "" && !ok {
+			// Other errors are ignored, as the rest of the script may need browser APIs.
 			v, err = vm.Get(objName), nil
 		}
 		if err != nil {
@@ -60,4 +64,9 @@ func UnmarshalObject[T ~string | ~[]byte](jsCode T, objName string, i any) error
 		}
 		return json.Unmarshal(b, i)
 	})
+}
+
+func init() {
+	// sobek can't interrupt a regexp match, so bound each match instead.
+	regexp2.DefaultMatchTimeout = time.Second
 }
