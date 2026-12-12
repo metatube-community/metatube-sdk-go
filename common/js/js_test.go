@@ -97,7 +97,7 @@ func TestRunVM(t *testing.T) {
 	})
 	assert.ErrorIs(t, err, context.Canceled)
 
-	// Interrupts outside RunString, e.g., in a getter run by Get, panic.
+	// Interrupts outside RunString.
 	ctx, cancel = context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	err = RunVM(ctx, func(vm *sobek.Runtime) error {
