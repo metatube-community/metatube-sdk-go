@@ -7,24 +7,21 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/robertkrimen/otto"
+	"github.com/grafana/sobek"
 )
 
 // RunVM calls fn with a new VM, interrupting the scripts it runs once ctx
 // is done.
-func RunVM(ctx context.Context, fn func(vm *otto.Otto) error) (err error) {
-	vm := otto.New()
-	vm.Interrupt = make(chan func(), 1)
+func RunVM(ctx context.Context, fn func(vm *sobek.Runtime) error) (err error) {
+	vm := sobek.New()
 
-	stop := context.AfterFunc(ctx, func() {
-		vm.Interrupt <- func() { panic(ctx.Err()) }
-	})
+	stop := context.AfterFunc(ctx, func() { vm.Interrupt(ctx.Err()) })
 	defer stop()
 
 	defer func() {
 		if r := recover(); r != nil {
-			if r == ctx.Err() {
-				err = ctx.Err()
+			if ie, ok := r.(*sobek.InterruptedError); ok {
+				err = ie // unwraps to ctx.Err()
 			} else {
 				err = fmt.Errorf("js: script panicked: %v", r)
 			}
@@ -42,17 +39,24 @@ func UnmarshalObject[T ~string | ~[]byte](jsCode T, objName string, i any) error
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	return RunVM(ctx, func(vm *otto.Otto) error {
-		v, _ := vm.Run(jsCode)
-
-		var err error
-		if objName != "" {
-			v, err = vm.Get(objName)
-			if err != nil {
-				return err
-			}
+	return RunVM(ctx, func(vm *sobek.Runtime) error {
+		v, err := vm.RunString(string(jsCode))
+		if _, ok := errors.AsType[*sobek.InterruptedError](err); objName != "" && !ok {
+			v, err = vm.Get(objName), nil
 		}
-		b, err := v.MarshalJSON()
+		if err != nil {
+			return err
+		}
+		if v == nil {
+			return fmt.Errorf("js: %s is not defined", objName)
+		}
+
+		var b []byte
+		if o, ok := v.(*sobek.Object); ok {
+			b, err = o.MarshalJSON() // same as JSON.stringify
+		} else {
+			b, err = json.Marshal(v.Export())
+		}
 		if err != nil {
 			return err
 		}
