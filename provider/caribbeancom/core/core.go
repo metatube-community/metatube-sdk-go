@@ -1,7 +1,6 @@
 package core
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/url"
 	"path"
@@ -16,6 +15,7 @@ import (
 	"golang.org/x/text/language"
 	dt "gorm.io/datatypes"
 
+	"github.com/metatube-community/metatube-sdk-go/common/js"
 	"github.com/metatube-community/metatube-sdk-go/common/parser"
 	"github.com/metatube-community/metatube-sdk-go/model"
 	"github.com/metatube-community/metatube-sdk-go/provider/internal/scraper"
@@ -185,20 +185,18 @@ func (core *Core) GetMovieInfoByURL(rawURL string) (info *model.MovieInfo, err e
 				info.ThumbURL = e.Request.AbsoluteURL(ss[1] + id + ss[2])
 				info.CoverURL = info.ThumbURL /* use thumb as cover */
 			}
-		} else if re = regexp.MustCompile(`Movie\s*=\s*(\{.+?});`); re.MatchString(e.Text) {
-			if ss := re.FindStringSubmatch(e.Text); len(ss) == 2 {
-				data := struct {
-					SampleFlashURL  string `json:"sample_flash_url"`
-					SampleMFlashURL string `json:"sample_m_flash_url"`
-				}{}
-				if json.Unmarshal([]byte(ss[1]), &data) == nil {
-					for _, sample := range []string{
-						data.SampleFlashURL, data.SampleMFlashURL,
-					} {
-						if sample != "" {
-							info.PreviewVideoURL = e.Request.AbsoluteURL(sample)
-							break
-						}
+		} else if strings.Contains(e.Text, "Movie") {
+			data := struct {
+				SampleFlashURL  string `json:"sample_flash_url"`
+				SampleMFlashURL string `json:"sample_m_flash_url"`
+			}{}
+			if js.UnmarshalObject(e.Text, "Movie", &data) == nil {
+				for _, sample := range []string{
+					data.SampleFlashURL, data.SampleMFlashURL,
+				} {
+					if sample != "" {
+						info.PreviewVideoURL = e.Request.AbsoluteURL(sample)
+						break
 					}
 				}
 			}
