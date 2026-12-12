@@ -117,7 +117,7 @@ func (hey *HeyDouga) GetMovieInfoByURL(rawURL string) (info *model.MovieInfo, er
 	c.OnXML(`//section[@class="movie-player"]//script`, func(e *colly.XMLElement) {
 		if ss := regexp.MustCompile(`(?i)(var\s*player_poster\s*=.+;)`).FindStringSubmatch(e.Text); len(ss) == 2 {
 			var poster string
-			if err := js.UnmarshalObject(ss[1], "player_poster", &poster); err == nil {
+			if err := js.UnmarshalObject(ss[1], "player_poster", &poster); err == nil && poster != "" {
 				info.CoverURL = e.Request.AbsoluteURL(poster)
 				info.ThumbURL = info.CoverURL
 			}
