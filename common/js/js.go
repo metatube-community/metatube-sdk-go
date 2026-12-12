@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/dlclark/regexp2/v2"
 	"github.com/grafana/sobek"
 )
 
@@ -64,9 +63,4 @@ func UnmarshalObject[T ~string | ~[]byte](jsCode T, objName string, i any) error
 		}
 		return json.Unmarshal(b, i)
 	})
-}
-
-func init() {
-	// sobek can't interrupt a regexp match, so bound each match instead.
-	regexp2.DefaultMatchTimeout = time.Second
 }

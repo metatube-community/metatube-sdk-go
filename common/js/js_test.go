@@ -97,13 +97,6 @@ func TestRunVM(t *testing.T) {
 	})
 	assert.ErrorIs(t, err, context.Canceled)
 
-	// Catastrophic regexp matches time out.
-	err = RunVM(context.Background(), func(vm *sobek.Runtime) error {
-		_, err := vm.RunString(`/(a+)+$/.test('a'.repeat(50) + 'b')`)
-		return err
-	})
-	assert.ErrorContains(t, err, "match timeout")
-
 	// Other panics are returned as errors.
 	err = RunVM(context.Background(), func(*sobek.Runtime) error { panic("boom") })
 	assert.EqualError(t, err, "js: script panicked: boom")
