@@ -17,9 +17,8 @@ var _pool = bufferpool.New(256 * units.KiB)
 func Decode(r io.Reader) (image.Image, string, error) {
 	buf := _pool.Get()
 	defer _pool.Put(buf)
-	var jpegErr jpeg.UnsupportedError
 	m, f, err := image.Decode(io.TeeReader(r, buf))
-	if err != nil && errors.As(err, &jpegErr) {
+	if _, ok := errors.AsType[jpeg.UnsupportedError](err); ok {
 		// Fallback to decode with jpegli.
 		m, err = jpegli.Decode(io.MultiReader(buf, r))
 	}

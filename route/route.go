@@ -145,8 +145,7 @@ func getProviders(app *engine.Engine) gin.HandlerFunc {
 }
 
 func abortWithError(c *gin.Context, err error) {
-	var e *errors.HTTPError
-	if goerr.As(err, &e) {
+	if e, ok := goerr.AsType[*errors.HTTPError](err); ok {
 		c.AbortWithStatusJSON(e.Code, &responseMessage{Error: e})
 		return
 	}
