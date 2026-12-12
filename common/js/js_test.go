@@ -97,6 +97,18 @@ func TestRunVM(t *testing.T) {
 	})
 	assert.ErrorIs(t, err, context.Canceled)
 
+	// Interrupts outside RunString, e.g., in a getter run by Get, panic.
+	ctx, cancel = context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	err = RunVM(ctx, func(vm *sobek.Runtime) error {
+		if _, err := vm.RunString(`Object.defineProperty(this, 'x', {get() { while (true) {} }})`); err != nil {
+			return err
+		}
+		vm.Get("x")
+		return nil
+	})
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
+
 	// Other panics are returned as errors.
 	err = RunVM(context.Background(), func(*sobek.Runtime) error { panic("boom") })
 	assert.EqualError(t, err, "js: script panicked: boom")
