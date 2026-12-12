@@ -2,6 +2,8 @@ package js
 
 import "time"
 
+const defaultTimeout = 5 * time.Second
+
 // Option configures Unmarshal.
 type Option func(*options)
 
