@@ -19,7 +19,6 @@ import (
 	"time"
 
 	"github.com/antchfx/htmlquery"
-	"github.com/grafana/sobek"
 
 	"github.com/metatube-community/metatube-sdk-go/common/js"
 )
@@ -37,29 +36,18 @@ func ExtractNextPayload(page []byte) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	var data string
-	if err = js.RunVM(ctx, func(vm *sobek.Runtime) error {
-		if _, err := vm.RunString(`var self = { __next_f: [] };`); err != nil {
-			return err
-		}
-		// Other scripts may depend on browser APIs.
-		for _, script := range htmlquery.Find(doc, `//script[not(@src)][contains(., "self.__next_f")]`) {
-			if _, err := vm.RunString(htmlquery.InnerText(script)); err != nil {
-				return err
-			}
-		}
-		v, err := vm.RunString(`JSON.stringify(self.__next_f)`)
-		if err != nil {
-			return err
-		}
-		data = v.String()
-		return nil
-	}); err != nil {
+	r := js.NewRuntime()
+	if err = r.Run(ctx, `var self = { __next_f: [] };`); err != nil {
 		return "", err
 	}
-
+	// Other scripts may depend on browser APIs.
+	for _, script := range htmlquery.Find(doc, `//script[not(@src)][contains(., "self.__next_f")]`) {
+		if err = r.Run(ctx, htmlquery.InnerText(script)); err != nil {
+			return "", err
+		}
+	}
 	var chunks []any
-	if err = json.Unmarshal([]byte(data), &chunks); err != nil {
+	if err = r.Unmarshal(ctx, `self.__next_f`, &chunks); err != nil {
 		return "", err
 	}
 

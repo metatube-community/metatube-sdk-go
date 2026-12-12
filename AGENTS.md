@@ -72,7 +72,7 @@ func PreviewSrc(s string) string {
 
 Comments are there to make the code easier to understand, so keep them short and few. The `Ref:` comments of ported frontend code are the exception.
 
-- Doc comments are one or two lines on what the thing does, e.g., `// RunVM calls fn with a new VM, interrupting the scripts it runs once ctx is done.` No examples, no edge-case details, nothing the code already says.
+- Doc comments are one or two lines on what the thing does, e.g., `// Unmarshal runs code and unmarshals the JSON value of expr into v.` No examples, no edge-case details, nothing the code already says.
 - Short comments that help are welcome, e.g., `payloads map[string]string // filename -> RSC payload`, `return // truncated payload`, or a one-line note on what a test case checks.
 - Shorten a long comment rather than deleting it; delete only comments that add nothing.
 
