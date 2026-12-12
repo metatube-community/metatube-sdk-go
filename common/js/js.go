@@ -14,7 +14,10 @@ func Unmarshal[T ~string | ~[]byte](code T, expr string, v any, opts ...Option) 
 		return errors.New("js: empty code")
 	}
 
-	o := options{timeout: 5 * time.Second, vars: map[string]any{}}
+	o := options{
+		timeout: 5 * time.Second,
+		vars:    map[string]any{},
+	}
 	for _, opt := range opts {
 		opt(&o)
 	}
