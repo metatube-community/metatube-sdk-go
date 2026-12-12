@@ -174,24 +174,24 @@ func (core *Core) GetMovieInfoByURL(rawURL string) (info *model.MovieInfo, err e
 
 	// Thumb+Cover+Video
 	c.OnXML(`//script`, func(e *colly.XMLElement) {
-		if line := regexp.MustCompile(`(?m)^.*\bemimg\s*=.*$`).FindString(e.Text); line != "" {
-			var img string // the rest of the script needs browser APIs
-			if err := js.Unmarshal(line, "emimg", &img); err == nil && img != "" {
+		if code := codeFrom(e.Text, "emimg"); code != "" {
+			var img string
+			if err := js.Unmarshal(code, "emimg", &img); err == nil && img != "" {
 				info.ThumbURL = e.Request.AbsoluteURL(img)
 				info.CoverURL = info.ThumbURL /* use thumb as cover */
 			}
-		} else if strings.Contains(e.Text, "posterImage") {
+		} else if code := codeFrom(e.Text, "posterImage"); code != "" {
 			var poster string
-			if err := js.Unmarshal(e.Text, "posterImage", &poster, js.WithVar("movie_id", id)); err == nil && poster != "" {
+			if err := js.Unmarshal(code, "posterImage", &poster, js.WithVar("movie_id", id)); err == nil && poster != "" {
 				info.ThumbURL = e.Request.AbsoluteURL(poster)
 				info.CoverURL = info.ThumbURL /* use thumb as cover */
 			}
-		} else if strings.Contains(e.Text, "Movie") {
+		} else if code := codeFrom(e.Text, "Movie"); code != "" {
 			data := struct {
 				SampleFlashURL  string `json:"sample_flash_url"`
 				SampleMFlashURL string `json:"sample_m_flash_url"`
 			}{}
-			if js.Unmarshal(e.Text, "Movie", &data) == nil {
+			if js.Unmarshal(code, "Movie", &data) == nil {
 				for _, sample := range []string{
 					data.SampleFlashURL, data.SampleMFlashURL,
 				} {
@@ -224,4 +224,14 @@ func (core *Core) GetMovieInfoByURL(rawURL string) (info *model.MovieInfo, err e
 
 	err = c.Visit(info.Homepage)
 	return
+}
+
+// codeFrom returns code from the line that assigns name, skipping earlier code
+// that may need browser APIs.
+func codeFrom(code, name string) string {
+	if loc := regexp.MustCompile(`(?m)^.*\b` + regexp.QuoteMeta(name) + `\s*=[^=]`).
+		FindStringIndex(code); loc != nil {
+		return code[loc[0]:]
+	}
+	return ""
 }
