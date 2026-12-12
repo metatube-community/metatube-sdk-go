@@ -5,45 +5,77 @@ import (
 	"testing"
 	"time"
 
-	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/suite"
 )
 
-func TestRuntime(t *testing.T) {
-	ctx := context.Background()
-	r := NewRuntime()
-	assert.NoError(t, r.Set(ctx, "movie_id", 1000))
-	assert.NoError(t, r.Run(ctx, `var movie = {id: movie_id}`))
+type RuntimeTestSuite struct {
+	suite.Suite
+
+	ctx context.Context
+	r   *Runtime
+}
+
+func TestRuntimeTestSuite(t *testing.T) {
+	suite.Run(t, new(RuntimeTestSuite))
+}
+
+func (s *RuntimeTestSuite) SetupTest() {
+	s.ctx = s.T().Context()
+	s.r = NewRuntime()
+}
+
+func (s *RuntimeTestSuite) TestSet() {
+	s.Require().NoError(s.r.Set(s.ctx, "movie_id", 1000))
+
+	var id int
+	s.NoError(s.r.Unmarshal(s.ctx, "movie_id", &id))
+	s.Equal(1000, id)
+}
+
+func (s *RuntimeTestSuite) TestRun() {
+	s.Require().NoError(s.r.Run(s.ctx, `var movie = {id: 1000}`))
 
 	var movie struct {
 		ID int `json:"id"`
 	}
-	assert.NoError(t, r.Unmarshal(ctx, "movie", &movie))
-	assert.Equal(t, 1000, movie.ID)
+	s.NoError(s.r.Unmarshal(s.ctx, "movie", &movie))
+	s.Equal(1000, movie.ID)
 
 	// Later scripts reuse what earlier ones defined.
-	assert.NoError(t, r.Run(ctx, `movie.id += 1`))
+	s.Require().NoError(s.r.Run(s.ctx, `movie.id += 1`))
 	var id int
-	assert.NoError(t, r.Unmarshal(ctx, "movie.id", &id))
-	assert.Equal(t, 1001, id)
+	s.NoError(s.r.Unmarshal(s.ctx, "movie.id", &id))
+	s.Equal(1001, id)
+}
 
-	// An interrupted call leaves the runtime usable.
-	timeoutCtx, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+func (s *RuntimeTestSuite) TestInterrupt() {
+	s.Require().NoError(s.r.Run(s.ctx, `var id = 1000`))
+
+	ctx, cancel := context.WithTimeout(s.ctx, 100*time.Millisecond)
 	defer cancel()
-	assert.ErrorIs(t, r.Run(timeoutCtx, `while (true) {}`), context.DeadlineExceeded)
-	assert.NoError(t, r.Unmarshal(ctx, "movie.id", &id))
-	assert.Equal(t, 1001, id)
+	s.ErrorIs(s.r.Run(ctx, `while (true) {}`), context.DeadlineExceeded)
 
-	// Interrupts outside scripts, e.g., in getters while marshaling.
-	timeoutCtx, cancel = context.WithTimeout(ctx, 100*time.Millisecond)
+	// The runtime stays usable.
+	var id int
+	s.NoError(s.r.Unmarshal(s.ctx, "id", &id))
+	s.Equal(1000, id)
+}
+
+func (s *RuntimeTestSuite) TestInterruptInGetter() {
+	s.Require().NoError(s.r.Run(s.ctx, `var x = {get y() { while (true) {} }}`))
+
+	ctx, cancel := context.WithTimeout(s.ctx, 100*time.Millisecond)
 	defer cancel()
-	assert.NoError(t, r.Run(ctx, `var x = {get y() { while (true) {} }}`))
-	assert.ErrorIs(t, r.Unmarshal(timeoutCtx, "x", new(any)), context.DeadlineExceeded)
+	s.ErrorIs(s.r.Unmarshal(ctx, "x", new(any)), context.DeadlineExceeded)
+}
 
-	canceledCtx, cancel := context.WithCancel(ctx)
+func (s *RuntimeTestSuite) TestCanceled() {
+	ctx, cancel := context.WithCancel(s.ctx)
 	cancel()
-	assert.ErrorIs(t, r.Run(canceledCtx, `1`), context.Canceled)
+	s.ErrorIs(s.r.Run(ctx, `1`), context.Canceled)
+}
 
-	// Other panics are returned as errors.
-	assert.NoError(t, r.Set(ctx, "boom", func() { panic("boom") }))
-	assert.EqualError(t, r.Run(ctx, `boom()`), "js: script panicked: boom")
+func (s *RuntimeTestSuite) TestPanic() {
+	s.Require().NoError(s.r.Set(s.ctx, "boom", func() { panic("boom") }))
+	s.EqualError(s.r.Run(s.ctx, `boom()`), "js: script panicked: boom")
 }
