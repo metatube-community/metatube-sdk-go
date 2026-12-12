@@ -179,10 +179,10 @@ func (core *Core) GetMovieInfoByURL(rawURL string) (info *model.MovieInfo, err e
 				info.ThumbURL = e.Request.AbsoluteURL(ss[1])
 				info.CoverURL = info.ThumbURL /* use thumb as cover */
 			}
-		} else if re = regexp.MustCompile(`posterImage\s*=\s*'(.+?)'\+movie_id\+'(.+?)';`); re.MatchString(e.Text) {
-			// var posterImage = '/moviepages/'+movie_id+'/images/main_b.jpg';
-			if ss := re.FindStringSubmatch(e.Text); len(ss) == 3 {
-				info.ThumbURL = e.Request.AbsoluteURL(ss[1] + id + ss[2])
+		} else if strings.Contains(e.Text, "posterImage") {
+			var poster string
+			if err := js.Unmarshal(e.Text, "posterImage", &poster, js.WithVar("movie_id", id)); err == nil && poster != "" {
+				info.ThumbURL = e.Request.AbsoluteURL(poster)
 				info.CoverURL = info.ThumbURL /* use thumb as cover */
 			}
 		} else if strings.Contains(e.Text, "Movie") {
@@ -190,7 +190,7 @@ func (core *Core) GetMovieInfoByURL(rawURL string) (info *model.MovieInfo, err e
 				SampleFlashURL  string `json:"sample_flash_url"`
 				SampleMFlashURL string `json:"sample_m_flash_url"`
 			}{}
-			if js.UnmarshalObject(e.Text, "Movie", &data) == nil {
+			if js.Unmarshal(e.Text, "Movie", &data) == nil {
 				for _, sample := range []string{
 					data.SampleFlashURL, data.SampleMFlashURL,
 				} {
