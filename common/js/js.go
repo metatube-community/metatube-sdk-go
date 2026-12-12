@@ -49,11 +49,15 @@ func UnmarshalObject[T ~string | ~[]byte](jsCode T, objName string, i any) error
 			return fmt.Errorf("js: %s is not defined", objName)
 		}
 
-		stringify, _ := sobek.AssertFunction(vm.Get("JSON").ToObject(vm).Get("stringify"))
-		s, err := stringify(sobek.Undefined(), v)
+		var b []byte
+		if o, ok := v.(*sobek.Object); ok {
+			b, err = o.MarshalJSON() // same as JSON.stringify
+		} else {
+			b, err = json.Marshal(v.Export())
+		}
 		if err != nil {
 			return err
 		}
-		return json.Unmarshal([]byte(s.String()), i)
+		return json.Unmarshal(b, i)
 	})
 }
