@@ -185,7 +185,7 @@ func (core *Core) GetMovieInfoByURL(rawURL string) (info *model.MovieInfo, err e
 				info.ThumbURL = e.Request.AbsoluteURL(ss[1] + id + ss[2])
 				info.CoverURL = info.ThumbURL /* use thumb as cover */
 			}
-		} else if strings.Contains(e.Text, "var Movie =") {
+		} else if strings.Contains(e.Text, "Movie") {
 			data := struct {
 				SampleFlashURL  string `json:"sample_flash_url"`
 				SampleMFlashURL string `json:"sample_m_flash_url"`
