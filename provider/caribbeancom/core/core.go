@@ -174,9 +174,10 @@ func (core *Core) GetMovieInfoByURL(rawURL string) (info *model.MovieInfo, err e
 
 	// Thumb+Cover+Video
 	c.OnXML(`//script`, func(e *colly.XMLElement) {
-		if re := regexp.MustCompile(`emimg\s*=\s*'(.+?)';`); re.MatchString(e.Text) {
-			if ss := re.FindStringSubmatch(e.Text); len(ss) == 2 {
-				info.ThumbURL = e.Request.AbsoluteURL(ss[1])
+		if line := regexp.MustCompile(`(?m)^.*\bemimg\s*=.*$`).FindString(e.Text); line != "" {
+			var img string // the rest of the script needs browser APIs
+			if err := js.Unmarshal(line, "emimg", &img); err == nil && img != "" {
+				info.ThumbURL = e.Request.AbsoluteURL(img)
 				info.CoverURL = info.ThumbURL /* use thumb as cover */
 			}
 		} else if strings.Contains(e.Text, "posterImage") {
