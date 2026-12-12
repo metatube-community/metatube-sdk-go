@@ -12,7 +12,7 @@ type options struct {
 	vars    map[string]any
 }
 
-// WithTimeout sets the timeout, 5 seconds by default.
+// WithTimeout sets the timeout.
 func WithTimeout(d time.Duration) Option {
 	return func(o *options) { o.timeout = d }
 }
