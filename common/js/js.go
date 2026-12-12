@@ -16,11 +16,12 @@ func RunVM(ctx context.Context, fn func(vm *sobek.Runtime) error) (err error) {
 	vm := sobek.New()
 
 	stop := context.AfterFunc(ctx, func() { vm.Interrupt(ctx.Err()) })
-	defer stop()
-
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("js: script panicked: %v", r)
+		}
+		if !stop() {
+			err = ctx.Err() // interrupted
 		}
 	}()
 
@@ -38,26 +39,21 @@ func UnmarshalObject[T ~string | ~[]byte](jsCode T, objName string, i any) error
 	return RunVM(ctx, func(vm *sobek.Runtime) error {
 		v, err := vm.RunString(string(jsCode))
 		if objName != "" {
-			if _, ok := errors.AsType[*sobek.InterruptedError](err); ok {
-				return err
-			}
-			// Other errors are ignored, as the rest of the script may need browser APIs.
-			if v = vm.Get(objName); v == nil {
-				return fmt.Errorf("js: %s is not defined", objName)
-			}
-		} else if err != nil {
-			return err
-		}
-
-		var b []byte
-		if o, ok := v.(*sobek.Object); ok {
-			b, err = o.MarshalJSON() // same as JSON.stringify
-		} else {
-			b, err = json.Marshal(v.Export())
+			// Script errors are ignored, as the rest of the script may need browser APIs.
+			v, err = vm.Get(objName), nil
 		}
 		if err != nil {
 			return err
 		}
-		return json.Unmarshal(b, i)
+		if v == nil {
+			return fmt.Errorf("js: %s is not defined", objName)
+		}
+
+		stringify, _ := sobek.AssertFunction(vm.Get("JSON").ToObject(vm).Get("stringify"))
+		s, err := stringify(sobek.Undefined(), v)
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal([]byte(s.String()), i)
 	})
 }
