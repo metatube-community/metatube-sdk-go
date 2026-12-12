@@ -42,7 +42,6 @@ func UnmarshalObject[T ~string | ~[]byte](jsCode T, objName string, i any) error
 	return RunVM(ctx, func(vm *sobek.Runtime) error {
 		v, err := vm.RunString(string(jsCode))
 		if _, ok := errors.AsType[*sobek.InterruptedError](err); objName != "" && !ok {
-			// Other errors are ignored, as the rest of the script may need browser APIs.
 			v, err = vm.Get(objName), nil
 		}
 		if err != nil {
