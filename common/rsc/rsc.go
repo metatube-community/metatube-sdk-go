@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/antchfx/htmlquery"
-	"github.com/robertkrimen/otto"
+	"github.com/grafana/sobek"
 
 	"github.com/metatube-community/metatube-sdk-go/common/js"
 )
@@ -38,17 +38,17 @@ func ExtractNextPayload(page []byte) (string, error) {
 	defer cancel()
 
 	var data string
-	if err = js.RunVM(ctx, func(vm *otto.Otto) error {
-		if _, err := vm.Run(`var self = { __next_f: [] };`); err != nil {
+	if err = js.RunVM(ctx, func(vm *sobek.Runtime) error {
+		if _, err := vm.RunString(`var self = { __next_f: [] };`); err != nil {
 			return err
 		}
 		// Other scripts may depend on browser APIs.
 		for _, script := range htmlquery.Find(doc, `//script[not(@src)][contains(., "self.__next_f")]`) {
-			if _, err := vm.Run(htmlquery.InnerText(script)); err != nil {
+			if _, err := vm.RunString(htmlquery.InnerText(script)); err != nil {
 				return err
 			}
 		}
-		v, err := vm.Run(`JSON.stringify(self.__next_f)`)
+		v, err := vm.RunString(`JSON.stringify(self.__next_f)`)
 		if err != nil {
 			return err
 		}
