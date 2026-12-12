@@ -63,6 +63,30 @@ func TestUnmarshalObjectTimeout(t *testing.T) {
 	assert.ErrorIs(t, UnmarshalObject(`var abc = 1; while (true) {}`, "abc", &v), context.DeadlineExceeded)
 }
 
+func TestRuntime(t *testing.T) {
+	r := NewRuntime(context.Background())
+	assert.NoError(t, r.SetVar("movie_id", 1000))
+	assert.NoError(t, r.Run(`var movie = {id: movie_id}`))
+
+	var movie struct {
+		ID int `json:"id"`
+	}
+	assert.NoError(t, r.UnmarshalObject("movie", &movie))
+	assert.Equal(t, 1000, movie.ID)
+
+	// Later scripts reuse what earlier ones defined.
+	assert.NoError(t, r.Run(`movie.id += 1`))
+	assert.NoError(t, r.UnmarshalObject("movie", &movie))
+	assert.Equal(t, 1001, movie.ID)
+
+	// Scripts are interrupted once ctx is done.
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	r = NewRuntime(ctx)
+	assert.ErrorIs(t, r.Run(`while (true) {}`), context.DeadlineExceeded)
+	assert.ErrorIs(t, r.UnmarshalObject("movie", &movie), context.DeadlineExceeded)
+}
+
 func TestRunVM(t *testing.T) {
 	var n int64
 	err := RunVM(context.Background(), func(vm *sobek.Runtime) error {
