@@ -20,34 +20,37 @@ func NewRuntime() *Runtime {
 	return &Runtime{vm: sobek.New()}
 }
 
-// SetVar sets the global variable name to v.
-func (r *Runtime) SetVar(ctx context.Context, name string, v any) error {
+// Set sets the global variable name to v.
+func (r *Runtime) Set(ctx context.Context, name string, v any) error {
 	return r.do(ctx, func() error { return r.vm.Set(name, v) })
 }
 
 // Run runs the script code.
 func (r *Runtime) Run(ctx context.Context, code string) error {
-	_, err := r.run(ctx, code)
-	return err
-}
-
-// UnmarshalObject unmarshals the global variable name into v.
-func (r *Runtime) UnmarshalObject(ctx context.Context, name string, v any) error {
 	return r.do(ctx, func() error {
-		o := r.vm.Get(name)
-		if o == nil {
-			return fmt.Errorf("js: %s is not defined", name)
-		}
-		return unmarshalValue(o, v)
-	})
-}
-
-func (r *Runtime) run(ctx context.Context, code string) (v sobek.Value, err error) {
-	err = r.do(ctx, func() error {
-		v, err = r.vm.RunString(code)
+		_, err := r.vm.RunString(code)
 		return err
 	})
-	return
+}
+
+// Unmarshal unmarshals the JSON value of expr, a trusted expression, into v.
+func (r *Runtime) Unmarshal(ctx context.Context, expr string, v any) error {
+	return r.do(ctx, func() error {
+		val, err := r.vm.RunString(expr)
+		if err != nil {
+			return err
+		}
+		var b []byte
+		if o, ok := val.(*sobek.Object); ok {
+			b, err = o.MarshalJSON() // same as JSON.stringify
+		} else {
+			b, err = json.Marshal(val.Export())
+		}
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(b, v)
+	})
 }
 
 // do calls fn, interrupting the scripts it runs once ctx is done.
@@ -81,43 +84,23 @@ func (r *Runtime) do(ctx context.Context, fn func() error) (err error) {
 	return fn()
 }
 
-// RunVM calls fn with a new VM, interrupting the scripts it runs once ctx
-// is done.
-func RunVM(ctx context.Context, fn func(vm *sobek.Runtime) error) error {
-	r := NewRuntime()
-	return r.do(ctx, func() error { return fn(r.vm) })
-}
-
-// UnmarshalObject runs jsCode and unmarshals the global variable objName, or
-// the script's result if objName is empty, into i.
-func UnmarshalObject[T ~string | ~[]byte](jsCode T, objName string, i any) error {
-	if len(jsCode) == 0 {
-		return errors.New("empty JS code snippet")
+// Unmarshal runs code and unmarshals the JSON value of expr into v.
+func Unmarshal[T ~string | ~[]byte](code T, expr string, v any) error {
+	if len(code) == 0 {
+		return errors.New("js: empty code")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	r := NewRuntime()
-	v, err := r.run(ctx, string(jsCode))
-	if _, ok := errors.AsType[*sobek.InterruptedError](err); objName != "" && !ok {
-		return r.UnmarshalObject(ctx, objName, i)
+	runErr := r.Run(ctx, string(code))
+	if _, ok := errors.AsType[*sobek.InterruptedError](runErr); ok {
+		return runErr
 	}
-	if err != nil {
-		return err
+	// Scripts often fail after defining what expr needs, e.g., on browser APIs.
+	if err := r.Unmarshal(ctx, expr, v); err != nil {
+		return errors.Join(err, runErr)
 	}
-	return r.do(ctx, func() error { return unmarshalValue(v, i) })
-}
-
-func unmarshalValue(v sobek.Value, i any) (err error) {
-	var b []byte
-	if o, ok := v.(*sobek.Object); ok {
-		b, err = o.MarshalJSON() // same as JSON.stringify
-	} else {
-		b, err = json.Marshal(v.Export())
-	}
-	if err != nil {
-		return err
-	}
-	return json.Unmarshal(b, i)
+	return nil
 }

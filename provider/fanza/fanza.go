@@ -456,13 +456,13 @@ func (fz *FANZA) getMonoMovieInfoByURL(rawURL string) (info *model.MovieInfo, er
 			extractCode := func(v string) string {
 				for _, jsCode := range jsCodes {
 					if strings.Contains(jsCode, v) {
-						return strings.ReplaceAll(jsCode, "const ", "var ")
+						return jsCode
 					}
 				}
 				return ""
 			}
-			_ = js.UnmarshalObject(extractCode("autoPlayerFloor"), "autoPlayerFloor", &autoPlayerFloor)
-			_ = js.UnmarshalObject(extractCode("autoPlayerMovieFlg"), "autoPlayerMovieFlg", &autoPlayerMovieFlg)
+			_ = js.Unmarshal(extractCode("autoPlayerFloor"), "autoPlayerFloor", &autoPlayerFloor)
+			_ = js.Unmarshal(extractCode("autoPlayerMovieFlg"), "autoPlayerMovieFlg", &autoPlayerMovieFlg)
 			if autoPlayerFloor == "" {
 				return // skip
 			}
