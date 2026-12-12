@@ -8,7 +8,8 @@ import (
 	"github.com/grafana/sobek"
 )
 
-// Runtime is a JS runtime for running untrusted scripts.
+// Runtime is a JS runtime for running untrusted scripts. It is not safe for
+// concurrent use.
 type Runtime struct {
 	vm *sobek.Runtime
 }
