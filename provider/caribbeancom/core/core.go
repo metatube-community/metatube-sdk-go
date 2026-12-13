@@ -1,7 +1,6 @@
 package core
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/url"
 	"path"
@@ -16,6 +15,7 @@ import (
 	"golang.org/x/text/language"
 	dt "gorm.io/datatypes"
 
+	"github.com/metatube-community/metatube-sdk-go/common/js"
 	"github.com/metatube-community/metatube-sdk-go/common/parser"
 	"github.com/metatube-community/metatube-sdk-go/model"
 	"github.com/metatube-community/metatube-sdk-go/provider/internal/scraper"
@@ -174,31 +174,30 @@ func (core *Core) GetMovieInfoByURL(rawURL string) (info *model.MovieInfo, err e
 
 	// Thumb+Cover+Video
 	c.OnXML(`//script`, func(e *colly.XMLElement) {
-		if re := regexp.MustCompile(`emimg\s*=\s*'(.+?)';`); re.MatchString(e.Text) {
-			if ss := re.FindStringSubmatch(e.Text); len(ss) == 2 {
-				info.ThumbURL = e.Request.AbsoluteURL(ss[1])
+		if code := codeFrom(e.Text, "emimg"); code != "" {
+			var img string
+			if err := js.Unmarshal(code, "emimg", &img); err == nil && img != "" {
+				info.ThumbURL = e.Request.AbsoluteURL(img)
 				info.CoverURL = info.ThumbURL /* use thumb as cover */
 			}
-		} else if re = regexp.MustCompile(`posterImage\s*=\s*'(.+?)'\+movie_id\+'(.+?)';`); re.MatchString(e.Text) {
-			// var posterImage = '/moviepages/'+movie_id+'/images/main_b.jpg';
-			if ss := re.FindStringSubmatch(e.Text); len(ss) == 3 {
-				info.ThumbURL = e.Request.AbsoluteURL(ss[1] + id + ss[2])
+		} else if code := codeFrom(e.Text, "posterImage"); code != "" {
+			var poster string
+			if err := js.Unmarshal(code, "posterImage", &poster, js.WithVar("movie_id", id)); err == nil && poster != "" {
+				info.ThumbURL = e.Request.AbsoluteURL(poster)
 				info.CoverURL = info.ThumbURL /* use thumb as cover */
 			}
-		} else if re = regexp.MustCompile(`Movie\s*=\s*(\{.+?});`); re.MatchString(e.Text) {
-			if ss := re.FindStringSubmatch(e.Text); len(ss) == 2 {
-				data := struct {
-					SampleFlashURL  string `json:"sample_flash_url"`
-					SampleMFlashURL string `json:"sample_m_flash_url"`
-				}{}
-				if json.Unmarshal([]byte(ss[1]), &data) == nil {
-					for _, sample := range []string{
-						data.SampleFlashURL, data.SampleMFlashURL,
-					} {
-						if sample != "" {
-							info.PreviewVideoURL = e.Request.AbsoluteURL(sample)
-							break
-						}
+		} else if code := codeFrom(e.Text, "Movie"); code != "" {
+			data := struct {
+				SampleFlashURL  string `json:"sample_flash_url"`
+				SampleMFlashURL string `json:"sample_m_flash_url"`
+			}{}
+			if js.Unmarshal(code, "Movie", &data) == nil {
+				for _, sample := range []string{
+					data.SampleFlashURL, data.SampleMFlashURL,
+				} {
+					if sample != "" {
+						info.PreviewVideoURL = e.Request.AbsoluteURL(sample)
+						break
 					}
 				}
 			}
@@ -225,4 +224,14 @@ func (core *Core) GetMovieInfoByURL(rawURL string) (info *model.MovieInfo, err e
 
 	err = c.Visit(info.Homepage)
 	return
+}
+
+// codeFrom returns code from the line that assigns name, skipping earlier code
+// that may need browser APIs.
+func codeFrom(code, name string) string {
+	if loc := regexp.MustCompile(`(?m)^.*\b` + regexp.QuoteMeta(name) + `\s*=[^=]`).
+		FindStringIndex(code); loc != nil {
+		return code[loc[0]:]
+	}
+	return ""
 }
