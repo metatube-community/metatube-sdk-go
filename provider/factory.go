@@ -40,22 +40,20 @@ func Register[T Provider](name string, factory func() T) {
 	}
 }
 
-func RangeMovieFactory(f func(string, MovieFactory) bool) {
-	factoryMu.RLock()
-	for name, factory := range movieFactories {
-		if !f(name, factory) {
-			return
-		}
-	}
-	factoryMu.RUnlock()
+func RangeMovieFactory(yield func(string, MovieFactory) bool) {
+	rangeFactories(movieFactories, yield)
 }
 
-func RangeActorFactory(f func(string, ActorFactory) bool) {
+func RangeActorFactory(yield func(string, ActorFactory) bool) {
+	rangeFactories(actorFactories, yield)
+}
+
+func rangeFactories[T any](factories map[string]T, yield func(string, T) bool) {
 	factoryMu.RLock()
-	for name, factory := range actorFactories {
-		if !f(name, factory) {
+	defer factoryMu.RUnlock()
+	for name, factory := range factories {
+		if !yield(name, factory) {
 			return
 		}
 	}
-	factoryMu.RUnlock()
 }
