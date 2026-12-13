@@ -27,14 +27,14 @@ func New(app *engine.Engine, v auth.Validator) *gin.Engine {
 		r.NoMethod(notAllowed())
 	}
 
-	// health check, registered before the redirection middleware
-	r.GET("/healthz", cacheNoStore(), getHealth())
-
 	// redirection middleware
 	r.Use(redirect(app))
 
 	// index page
 	r.GET("/", getIndex(app))
+
+	// health check
+	r.GET("/healthz", cacheNoStore(), getHealth())
 
 	system := r.Group("/v1", cacheNoStore())
 	{
