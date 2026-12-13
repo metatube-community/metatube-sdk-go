@@ -33,6 +33,9 @@ func New(app *engine.Engine, v auth.Validator) *gin.Engine {
 	// index page
 	r.GET("/", getIndex(app))
 
+	// health check
+	r.GET("/healthz", cacheNoStore(), getHealth())
+
 	system := r.Group("/v1", cacheNoStore())
 	{
 		system.GET("/modules", getModules())
@@ -113,6 +116,14 @@ func getIndex(app *engine.Engine) gin.HandlerFunc {
 				"app":     app.String(),
 				"version": V.BuildString(),
 			},
+		})
+	}
+}
+
+func getHealth() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.JSON(http.StatusOK, &responseMessage{
+			Data: gin.H{"status": "ok"},
 		})
 	}
 }
