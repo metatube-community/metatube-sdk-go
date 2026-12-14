@@ -23,20 +23,26 @@ import (
 	"github.com/metatube-community/metatube-sdk-go/common/js"
 )
 
+const scriptTimeout = 5 * time.Second
+
 // rowHeaderRe matches a row header, capturing the length of length-prefixed rows.
 var rowHeaderRe = regexp.MustCompile(`^[0-9a-f]+:(?:[TAOoUSsLlGgMmVb]([0-9a-f]+),)?`)
 
 // ExtractNextPayload extracts the RSC payload from a Next.js App Router page.
 func ExtractNextPayload(page []byte) (string, error) {
+	return extractNextPayload(page, js.NewRuntime)
+}
+
+func extractNextPayload(page []byte, newRuntime func() *js.Runtime) (string, error) {
 	doc, err := htmlquery.Parse(bytes.NewReader(page))
 	if err != nil {
 		return "", err
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), scriptTimeout)
 	defer cancel()
 
-	r := js.NewRuntime()
+	r := newRuntime()
 	if err = r.Run(ctx, `var self = { __next_f: [] };`); err != nil {
 		return "", err
 	}

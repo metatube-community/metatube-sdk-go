@@ -3,8 +3,9 @@ package js
 import (
 	"context"
 	"testing"
-	"time"
+	"testing/synctest"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 )
 
@@ -48,12 +49,20 @@ func (s *RuntimeTestSuite) TestRun() {
 	s.Equal(1001, id)
 }
 
+func (s *RuntimeTestSuite) assertInterrupted(run func(context.Context) error) {
+	s.Require().NoError(s.r.Set(s.ctx, "waitForTimeout", waitForTimeout))
+	synctest.Test(s.T(), func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), scriptTimeout)
+		defer cancel()
+		assert.ErrorIs(t, run(ctx), context.DeadlineExceeded)
+	})
+}
+
 func (s *RuntimeTestSuite) TestInterrupt() {
 	s.Require().NoError(s.r.Run(s.ctx, `var id = 1000`))
-
-	ctx, cancel := context.WithTimeout(s.ctx, 100*time.Millisecond)
-	defer cancel()
-	s.ErrorIs(s.r.Run(ctx, `while (true) {}`), context.DeadlineExceeded)
+	s.assertInterrupted(func(ctx context.Context) error {
+		return s.r.Run(ctx, `waitForTimeout()`)
+	})
 
 	// The runtime stays usable.
 	var id int
@@ -62,11 +71,10 @@ func (s *RuntimeTestSuite) TestInterrupt() {
 }
 
 func (s *RuntimeTestSuite) TestInterruptInGetter() {
-	s.Require().NoError(s.r.Run(s.ctx, `var x = {get y() { while (true) {} }}`))
-
-	ctx, cancel := context.WithTimeout(s.ctx, 100*time.Millisecond)
-	defer cancel()
-	s.ErrorIs(s.r.Unmarshal(ctx, "x", new(any)), context.DeadlineExceeded)
+	s.Require().NoError(s.r.Run(s.ctx, `var x = {get y() { waitForTimeout() }}`))
+	s.assertInterrupted(func(ctx context.Context) error {
+		return s.r.Unmarshal(ctx, "x", new(any))
+	})
 }
 
 func (s *RuntimeTestSuite) TestCanceled() {

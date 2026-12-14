@@ -3,6 +3,7 @@ package singledo
 import (
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -10,51 +11,52 @@ import (
 )
 
 func TestBasic(t *testing.T) {
-	single := NewSingle(time.Millisecond * 30)
-	foo := 0
-	shardCount := atomic.NewInt32(0)
-	call := func() (any, error) {
-		foo++
-		time.Sleep(time.Millisecond * 5)
-		return nil, nil
-	}
+	synctest.Test(t, func(t *testing.T) {
+		single := NewSingle(0) // Only in-flight calls can be shared.
+		calls := 0
+		call := func() (any, error) {
+			calls++
+			synctest.Wait() // Let the other callers block in Do.
+			return nil, nil
+		}
 
-	var wg sync.WaitGroup
-	const n = 5
-	wg.Add(n)
-	for i := 0; i < n; i++ {
-		go func() {
-			_, _, shard := single.Do(call)
-			if shard {
-				shardCount.Inc()
-			}
-			wg.Done()
-		}()
-	}
+		var wg sync.WaitGroup
+		sharedCount := atomic.NewInt32(0)
+		for range 5 {
+			wg.Go(func() {
+				if _, _, shared := single.Do(call); shared {
+					sharedCount.Inc()
+				}
+			})
+		}
 
-	wg.Wait()
-	assert.Equal(t, 1, foo)
-	assert.Equal(t, int32(4), shardCount.Load())
+		wg.Wait()
+		assert.Equal(t, 1, calls)
+		assert.Equal(t, int32(4), sharedCount.Load())
+	})
 }
 
 func TestTimer(t *testing.T) {
-	single := NewSingle(time.Millisecond * 30)
-	foo := 0
-	call := func() (any, error) {
-		foo++
-		return nil, nil
-	}
+	synctest.Test(t, func(t *testing.T) {
+		const ttl = time.Second
+		single := NewSingle(ttl)
+		calls := 0
+		call := func() (any, error) {
+			calls++
+			return nil, nil
+		}
 
-	single.Do(call)
-	time.Sleep(10 * time.Millisecond)
-	_, _, shard := single.Do(call) // in cache.
-	assert.Equal(t, 1, foo)
-	assert.True(t, shard)
+		single.Do(call)
+		synctest.Sleep(ttl - time.Nanosecond)
+		_, _, shared := single.Do(call)
+		assert.Equal(t, 1, calls)
+		assert.True(t, shared)
 
-	time.Sleep(30 * time.Millisecond)
-	_, _, shard = single.Do(call) // fresh do.
-	assert.Equal(t, 2, foo)
-	assert.True(t, !shard)
+		synctest.Sleep(time.Nanosecond)
+		_, _, shared = single.Do(call)
+		assert.Equal(t, 2, calls)
+		assert.False(t, shared)
+	})
 }
 
 func TestReset(t *testing.T) {

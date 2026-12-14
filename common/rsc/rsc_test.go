@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/metatube-community/metatube-sdk-go/common/js"
 )
 
 const samplePage = `<html><head>
@@ -48,8 +51,15 @@ func TestExtractNextPayload(t *testing.T) {
 }
 
 func TestExtractNextPayloadTimeout(t *testing.T) {
-	_, err := ExtractNextPayload([]byte(`<script>self.__next_f; while (true) {}</script>`))
-	assert.ErrorIs(t, err, context.DeadlineExceeded)
+	synctest.Test(t, func(t *testing.T) {
+		page := []byte(`<script>self.__next_f; waitForTimeout(); throw new Error("script was not interrupted")</script>`)
+		_, err := extractNextPayload(page, func() *js.Runtime {
+			r := js.NewRuntime()
+			require.NoError(t, r.Set(t.Context(), "waitForTimeout", func() { synctest.Sleep(scriptTimeout) }))
+			return r
+		})
+		assert.ErrorIs(t, err, context.DeadlineExceeded)
+	})
 }
 
 func TestFindObject(t *testing.T) {
