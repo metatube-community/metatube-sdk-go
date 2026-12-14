@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
@@ -49,31 +50,26 @@ func (s *RuntimeTestSuite) TestRun() {
 	s.Equal(1001, id)
 }
 
-func (s *RuntimeTestSuite) assertInterrupted(run func(context.Context) error) {
-	s.Require().NoError(s.r.Set(s.ctx, "waitForTimeout", waitForTimeout))
-	synctest.Test(s.T(), func(t *testing.T) {
-		ctx, cancel := context.WithTimeout(t.Context(), scriptTimeout)
-		defer cancel()
-		assert.ErrorIs(t, run(ctx), context.DeadlineExceeded)
-	})
-}
-
 func (s *RuntimeTestSuite) TestInterrupt() {
-	s.Require().NoError(s.r.Run(s.ctx, `var id = 1000`))
-	s.assertInterrupted(func(ctx context.Context) error {
-		return s.r.Run(ctx, `waitForTimeout()`)
-	})
+	ctx, cancel := context.WithTimeout(s.ctx, 20*time.Millisecond)
+	defer cancel()
 
-	// The runtime stays usable.
-	var id int
-	s.NoError(s.r.Unmarshal(s.ctx, "id", &id))
-	s.Equal(1000, id)
+	err := s.r.Run(ctx, `var n = 0; while (true) { n++ }`)
+	s.Require().ErrorIs(err, context.DeadlineExceeded)
+
+	// The loop ran and the runtime stays usable.
+	var n int
+	s.Require().NoError(s.r.Unmarshal(s.ctx, "n", &n))
+	s.Positive(n)
 }
 
 func (s *RuntimeTestSuite) TestInterruptInGetter() {
+	s.Require().NoError(s.r.Set(s.ctx, "waitForTimeout", waitForTimeout))
 	s.Require().NoError(s.r.Run(s.ctx, `var x = {get y() { waitForTimeout() }}`))
-	s.assertInterrupted(func(ctx context.Context) error {
-		return s.r.Unmarshal(ctx, "x", new(any))
+	synctest.Test(s.T(), func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), scriptTimeout)
+		defer cancel()
+		assert.ErrorIs(t, s.r.Unmarshal(ctx, "x", new(any)), context.DeadlineExceeded)
 	})
 }
 
