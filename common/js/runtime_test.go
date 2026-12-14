@@ -49,16 +49,16 @@ func (s *RuntimeTestSuite) TestRun() {
 }
 
 func (s *RuntimeTestSuite) TestInterrupt() {
-	s.Require().NoError(s.r.Run(s.ctx, `var id = 1000`))
-
 	ctx, cancel := context.WithTimeout(s.ctx, 100*time.Millisecond)
 	defer cancel()
-	s.ErrorIs(s.r.Run(ctx, `while (true) {}`), context.DeadlineExceeded)
 
-	// The runtime stays usable.
-	var id int
-	s.NoError(s.r.Unmarshal(s.ctx, "id", &id))
-	s.Equal(1000, id)
+	err := s.r.Run(ctx, `var n = 0; while (true) { n++ }`)
+	s.Require().ErrorIs(err, context.DeadlineExceeded)
+
+	// The loop ran and the runtime stays usable.
+	var n int
+	s.Require().NoError(s.r.Unmarshal(s.ctx, "n", &n))
+	s.Positive(n)
 }
 
 func (s *RuntimeTestSuite) TestInterruptInGetter() {
