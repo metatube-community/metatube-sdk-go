@@ -3,10 +3,8 @@ package js
 import (
 	"context"
 	"testing"
-	"testing/synctest"
 	"time"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 )
 
@@ -64,13 +62,11 @@ func (s *RuntimeTestSuite) TestInterrupt() {
 }
 
 func (s *RuntimeTestSuite) TestInterruptInGetter() {
-	s.Require().NoError(s.r.Set(s.ctx, "waitForTimeout", waitForTimeout))
-	s.Require().NoError(s.r.Run(s.ctx, `var x = {get y() { waitForTimeout() }}`))
-	synctest.Test(s.T(), func(t *testing.T) {
-		ctx, cancel := context.WithTimeout(t.Context(), scriptTimeout)
-		defer cancel()
-		assert.ErrorIs(t, s.r.Unmarshal(ctx, "x", new(any)), context.DeadlineExceeded)
-	})
+	s.Require().NoError(s.r.Run(s.ctx, `var x = {get y() { while (true) {} }}`))
+
+	ctx, cancel := context.WithTimeout(s.ctx, 100*time.Millisecond)
+	defer cancel()
+	s.ErrorIs(s.r.Unmarshal(ctx, "x", new(any)), context.DeadlineExceeded)
 }
 
 func (s *RuntimeTestSuite) TestCanceled() {

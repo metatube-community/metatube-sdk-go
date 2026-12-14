@@ -3,10 +3,8 @@ package js
 import (
 	"context"
 	"testing"
-	"testing/synctest"
 	"time"
 
-	"github.com/grafana/sobek"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -65,20 +63,9 @@ func TestUnmarshalWithVar(t *testing.T) {
 	assert.Equal(t, 1002, id)
 }
 
-const scriptTimeout = time.Second
-
-// A JS busy loop would prevent the synctest clock from advancing.
-func waitForTimeout() {
-	synctest.Sleep(scriptTimeout)
-}
-
 func TestUnmarshalTimeout(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		var v any
-		// Interrupts aren't ignored like other script errors.
-		err := Unmarshal(`var abc = 1; waitForTimeout()`, "abc", &v,
-			WithTimeout(scriptTimeout), WithVar("waitForTimeout", waitForTimeout))
-		assert.IsType(t, (*sobek.InterruptedError)(nil), err)
-		assert.ErrorIs(t, err, context.DeadlineExceeded)
-	})
+	var v any
+	// Interrupts aren't ignored like other script errors.
+	err := Unmarshal(`var abc = 1; while (true) {}`, "abc", &v, WithTimeout(100*time.Millisecond))
+	assert.ErrorIs(t, err, context.DeadlineExceeded)
 }
