@@ -139,6 +139,14 @@ func TestSortMovieSearchResults(t *testing.T) {
 	(&FANZA{}).sortMovieSearchResults("nact00224#", results)
 	assert.Equal(t, "h_237nact00224", results[0].ID)
 	assert.Equal(t, "h_237nact224", results[1].ID)
+
+	results = []*model.MovieSearchResult{ // as returned by the site for GVG-299
+		{ID: "7gvg299", Homepage: "https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=7gvg299/"},
+		{ID: "13gvg299", Homepage: "https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=13gvg299/"},
+		{ID: "13gvg00299", Homepage: "https://video.dmm.co.jp/av/content/?id=13gvg00299"},
+	}
+	(&FANZA{}).sortMovieSearchResults("gvg00299#", results)
+	assert.Equal(t, "13gvg00299", results[0].ID) // shorter label prefix must not win over digital
 }
 
 func TestFANZA_GetMovieReviewsByURL(t *testing.T) {
