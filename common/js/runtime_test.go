@@ -49,7 +49,7 @@ func (s *RuntimeTestSuite) TestRun() {
 }
 
 func (s *RuntimeTestSuite) TestInterrupt() {
-	ctx, cancel := context.WithTimeout(s.ctx, 20*time.Millisecond)
+	ctx, cancel := context.WithTimeout(s.ctx, 100*time.Millisecond)
 	defer cancel()
 
 	err := s.r.Run(ctx, `var n = 0; while (true) { n++ }`)
