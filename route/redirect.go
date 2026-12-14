@@ -14,8 +14,12 @@ import (
 func getRedirect(app *engine.Engine, typ infoType) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Take the pid from the escaped path, so its ID is unescaped only once.
-		path := c.Request.URL.EscapedPath()
-		pid, err := providerid.Parse(path[strings.LastIndexByte(path, '/')+1:])
+		s := strings.TrimPrefix(c.Request.URL.EscapedPath(), strings.TrimSuffix(c.FullPath(), "*pid"))
+		if strings.Contains(s, "/") {
+			abortWithStatusMessage(c, http.StatusBadRequest, providerid.ErrInvalidProviderID)
+			return
+		}
+		pid, err := providerid.Parse(s)
 		if err != nil {
 			abortWithStatusMessage(c, http.StatusBadRequest, err)
 			return
