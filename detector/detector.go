@@ -71,8 +71,9 @@ func DetectFacesWithRotation(img image.Image, rotatedAngle float64) []facedetect
 // no confident face in the upright one.
 func DetectFacesWithMultiAngles(img image.Image) []facedetection.Face {
 	faces := DetectFaces(img)
-	if confident := filterFacesByScore(faces, confidentFaceScore); len(confident) > 0 {
-		return confident
+	// faces are in descending order of score.
+	if len(faces) > 0 && faces[0].Score >= confidentFaceScore {
+		return faces
 	}
 	detect := func(angle float64) []facedetection.Face {
 		return DetectFacesWithRotation(img, angle)
