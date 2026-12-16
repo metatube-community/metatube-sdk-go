@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	maxImageWidth  = 650
-	maxImageHeight = 1300
+	// maxImageSize limits the width and height of the image to detect.
+	maxImageSize = 650
 
 	// minFaceScore filters out likely false positives.
 	minFaceScore = 0.5
@@ -86,9 +86,9 @@ func FindPrimaryFaceAxisRatio(img image.Image, ratio float64, advanced bool, deb
 		return 0, false
 	}
 	defer d.Close()
-	// limit max size for performance improvement.
+	// limit max size for performance and memory usage.
 	img = imaging.Fit(
-		img, maxImageWidth, maxImageHeight,
+		img, maxImageSize, maxImageSize,
 		imaging.NearestNeighbor, /* fastest */
 	)
 	detectFunc := func(img image.Image) []facedetection.Face {
