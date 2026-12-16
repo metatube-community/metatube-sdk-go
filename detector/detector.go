@@ -8,9 +8,7 @@ import (
 	"github.com/disintegration/imaging"
 	"github.com/xjasonlyu/facedetection"
 
-	"github.com/metatube-community/metatube-sdk-go/collection/slices"
 	"github.com/metatube-community/metatube-sdk-go/common/cluster"
-	"github.com/metatube-community/metatube-sdk-go/common/parallel"
 	"github.com/metatube-community/metatube-sdk-go/detector/internal/geomath"
 	"github.com/metatube-community/metatube-sdk-go/detector/internal/position"
 )
@@ -26,8 +24,8 @@ const (
 )
 
 // DetectFaces returns the faces in img, or nil if the detection fails.
-func DetectFaces(img image.Image) []facedetection.Face {
-	faces, err := facedetection.Detect(img)
+func DetectFaces(d facedetection.Detector, img image.Image) []facedetection.Face {
+	faces, err := d.Detect(img)
 	if err != nil {
 		return nil
 	}
@@ -36,9 +34,9 @@ func DetectFaces(img image.Image) []facedetection.Face {
 
 // DetectFacesWithRotation detects faces in the rotated img and maps them back.
 // The angle must be a multiple of 90 degrees.
-func DetectFacesWithRotation(img image.Image, rotatedAngle float64) []facedetection.Face {
+func DetectFacesWithRotation(d facedetection.Detector, img image.Image, rotatedAngle float64) []facedetection.Face {
 	if rotatedAngle == 0 {
-		return DetectFaces(img)
+		return DetectFaces(d, img)
 	}
 	var (
 		rotatedImg = imaging.Rotate(img, rotatedAngle, color.Transparent)
@@ -53,7 +51,7 @@ func DetectFacesWithRotation(img image.Image, rotatedAngle float64) []facedetect
 		)
 		return image.Pt(x, y).Add(img.Bounds().Min)
 	}
-	faces := DetectFaces(rotatedImg)
+	faces := DetectFaces(d, rotatedImg)
 	for i := range faces {
 		face := &faces[i]
 		face.Rect = image.Rectangle{
@@ -69,19 +67,25 @@ func DetectFacesWithRotation(img image.Image, rotatedAngle float64) []facedetect
 
 // DetectFacesWithMultiAngles also detects faces in the rotated img if there is
 // no confident face in the upright one.
-func DetectFacesWithMultiAngles(img image.Image) []facedetection.Face {
-	faces := DetectFaces(img)
+func DetectFacesWithMultiAngles(d facedetection.Detector, img image.Image) []facedetection.Face {
+	faces := DetectFaces(d, img)
 	// faces are in descending order of score.
 	if len(faces) > 0 && faces[0].Score >= confidentFaceScore {
 		return faces
 	}
-	detect := func(angle float64) []facedetection.Face {
-		return DetectFacesWithRotation(img, angle)
+	// detect one by one to limit memory usage.
+	for _, angle := range []float64{90, 270} {
+		faces = append(faces, DetectFacesWithRotation(d, img, angle)...)
 	}
-	return append(faces, slices.Flatten(parallel.Parallel(detect, 90, 270))...)
+	return faces
 }
 
 func FindPrimaryFaceAxisRatio(img image.Image, ratio float64, advanced bool, debugs ...debugFunc) (float64, bool) {
+	d, err := facedetection.New()
+	if err != nil {
+		return 0, false
+	}
+	defer d.Close()
 	// limit max size for performance improvement.
 	img = imaging.Fit(
 		img, maxImageWidth, maxImageHeight,
@@ -90,10 +94,10 @@ func FindPrimaryFaceAxisRatio(img image.Image, ratio float64, advanced bool, deb
 	detectFunc := func(img image.Image) []facedetection.Face {
 		if !advanced {
 			// simple face detection.
-			return DetectFaces(img)
+			return DetectFaces(d, img)
 		}
 		// detect faces from different angles.
-		return DetectFacesWithMultiAngles(img)
+		return DetectFacesWithMultiAngles(d, img)
 	}
 	faces := detectFunc(img)
 	// compute axis based on the ratio.
