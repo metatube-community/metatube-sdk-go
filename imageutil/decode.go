@@ -7,7 +7,7 @@ import (
 	"io"
 
 	"github.com/docker/go-units"
-	"github.com/gen2brain/jpegli"
+	"github.com/gen2brain/jpegn"
 
 	"github.com/metatube-community/metatube-sdk-go/common/bufferpool"
 )
@@ -19,8 +19,8 @@ func Decode(r io.Reader) (image.Image, string, error) {
 	defer _pool.Put(buf)
 	m, f, err := image.Decode(io.TeeReader(r, buf))
 	if _, ok := errors.AsType[jpeg.UnsupportedError](err); ok {
-		// Fallback to decode with jpegli.
-		m, err = jpegli.Decode(io.MultiReader(buf, r))
+		// Fallback to decode with jpegn.
+		m, err = jpegn.Decode(io.MultiReader(buf, r))
 	}
 	return m, f, err
 }
