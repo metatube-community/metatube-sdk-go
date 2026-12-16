@@ -19,7 +19,7 @@ const (
 
 	// minFaceScore filters out likely false positives.
 	minFaceScore = 0.5
-	// confidentFaceScore is the score at which rotated detection is not needed.
+	// confidentFaceScore is the score at which no more angles are needed.
 	confidentFaceScore = 0.8
 )
 
@@ -65,17 +65,17 @@ func DetectFacesWithRotation(d facedetection.Detector, img image.Image, rotatedA
 	return faces
 }
 
-// DetectFacesWithMultiAngles also detects faces in the rotated img if there is
-// no confident face in the upright one.
+// DetectFacesWithMultiAngles detects faces in img at different angles, one by
+// one, until it finds a confident face.
 func DetectFacesWithMultiAngles(d facedetection.Detector, img image.Image) []facedetection.Face {
-	faces := DetectFaces(d, img)
-	// faces are in descending order of score.
-	if len(faces) > 0 && faces[0].Score >= confidentFaceScore {
-		return faces
-	}
-	// detect one by one to limit memory usage.
-	for _, angle := range []float64{90, 270} {
-		faces = append(faces, DetectFacesWithRotation(d, img, angle)...)
+	var faces []facedetection.Face
+	for _, angle := range []float64{0, 90, 270} {
+		found := DetectFacesWithRotation(d, img, angle)
+		faces = append(faces, found...)
+		// faces are in descending order of score.
+		if len(found) > 0 && found[0].Score >= confidentFaceScore {
+			break
+		}
 	}
 	return faces
 }
