@@ -27,9 +27,9 @@ func filterFacesByScore(faces []facedetection.Face, score float64) []facedetecti
 }
 
 func computeFaceWeight(face facedetection.Face) float64 {
-	// face size * score^5, so that size decides between confident faces
+	// face size * score^6, so that size decides between confident faces
 	// and unlikely ones are only a fallback.
-	return math.Sqrt(float64(face.Rect.Dx()*face.Rect.Dy())) * math.Pow(face.Score, 5)
+	return math.Sqrt(float64(face.Rect.Dx()*face.Rect.Dy())) * math.Pow(face.Score, 6)
 }
 
 func extractFaceVector(img image.Image, face facedetection.Face) position.Vector {
