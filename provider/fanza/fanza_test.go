@@ -125,6 +125,7 @@ func TestFANZA_SearchMovie(t *testing.T) {
 		"abw",
 		"HMN-686",
 		"START-285",
+		"MXGS-1184",
 	})
 }
 
