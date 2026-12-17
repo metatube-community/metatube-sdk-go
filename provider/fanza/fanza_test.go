@@ -128,6 +128,19 @@ func TestFANZA_SearchMovie(t *testing.T) {
 	})
 }
 
+func TestPadKeyword(t *testing.T) {
+	for _, unit := range []struct {
+		keyword, want string
+	}{
+		{"mxgs-850", "mxgs00850"},
+		{"mxgs-1184", "mxgs01184"},
+		{"t-28621", "t28621"},
+		{"r-1800258", "r1800258"},
+	} {
+		assert.Equal(t, unit.want, padKeyword(unit.keyword))
+	}
+}
+
 func TestSortMovieSearchResults(t *testing.T) {
 	results := []*model.MovieSearchResult{ // as returned by the site for NACT-224
 		{ID: "h_237nact224tkt", Homepage: "https://www.dmm.co.jp/mono/dvd/-/detail/=/cid=h_237nact224tkt/"},

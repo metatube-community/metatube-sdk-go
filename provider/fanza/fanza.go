@@ -572,11 +572,11 @@ func (fz *FANZA) NormalizeMovieKeyword(keyword string) string {
 
 func (fz *FANZA) SearchMovie(keyword string) ([]*model.MovieSearchResult, error) {
 	if strings.Contains(keyword, "-") {
-		if results, err := fz.searchMovieNext(strings.Replace(keyword,
+		if results, err := fz.searchMovieNext(
 			/* FANZA cannot search hyphened number */
-			"-", "00", 1) +
-			/* Add a `#` sign to distinguish 001 style number */
-			"#"); err == nil && len(results) > 0 {
+			padKeyword(keyword) +
+				/* Add a `#` sign to distinguish 001 style number */
+				"#"); err == nil && len(results) > 0 {
 			return results, nil
 		}
 	}
@@ -1063,6 +1063,13 @@ func PreviewSrc(s string) string {
 		return strings.Replace(s, m[1], "jp"+m[1], 1)
 	}
 	return strings.Replace(s, "-", "jp-", 1)
+}
+
+// padKeyword removes the hyphen and pads the number to 5 digits, as in digital IDs.
+func padKeyword(s string) string {
+	prefix, suffix, _ := strings.Cut(s, "-")
+	digits := regexp.MustCompile(`^\d*`).FindString(suffix)
+	return prefix + strings.Repeat("0", max(0, 5-len(digits))) + suffix
 }
 
 func init() {
