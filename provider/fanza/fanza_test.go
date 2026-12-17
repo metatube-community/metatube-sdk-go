@@ -125,7 +125,28 @@ func TestFANZA_SearchMovie(t *testing.T) {
 		"abw",
 		"HMN-686",
 		"START-285",
+		"MXGS-1184",
 	})
+}
+
+func TestPadKeyword(t *testing.T) {
+	for _, unit := range []struct {
+		keyword, want string
+	}{
+		{"mxgs-850", "mxgs00850"},
+		{"mxgs-1184", "mxgs01184"},
+		{"t-28621", "t28621"},
+		{"r-1800258", "r1800258"},
+		{"abw-1", "abw00001"},
+		{"midv-003", "midv00003"},    // leading zeros
+		{"3dsvr-1400", "3dsvr01400"}, // leading digit
+		{"ibw-902z", "ibw00902z"},    // letter suffix
+		{"mogi044", "mogi044"},       // no hyphen
+		{"abw", "abw"},               // no number
+		{"abw-", "abw-"},             // no number after hyphen
+	} {
+		assert.Equal(t, unit.want, padKeyword(unit.keyword))
+	}
 }
 
 func TestSortMovieSearchResults(t *testing.T) {
