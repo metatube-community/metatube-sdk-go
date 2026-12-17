@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 
 	"github.com/disintegration/imaging"
 	"github.com/xjasonlyu/facedetection"
@@ -29,7 +30,9 @@ func DetectFaces(d facedetection.Detector, img image.Image) []facedetection.Face
 	if err != nil {
 		return nil
 	}
-	return filterFacesByScore(faces, minFaceScore)
+	return slices.DeleteFunc(faces, func(face facedetection.Face) bool {
+		return face.Score < minFaceScore
+	})
 }
 
 // DetectFacesWithRotation detects faces in the rotated img and maps them back.

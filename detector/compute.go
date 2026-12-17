@@ -16,16 +16,6 @@ const (
 	tolerance = 0.05
 )
 
-func filterFacesByScore(faces []facedetection.Face, score float64) []facedetection.Face {
-	var filtered []facedetection.Face
-	for _, face := range faces {
-		if face.Score >= score {
-			filtered = append(filtered, face)
-		}
-	}
-	return filtered
-}
-
 func computeFaceWeight(face facedetection.Face) float64 {
 	// face size * score^6, so that size decides between confident faces
 	// and unlikely ones are only a fallback.
