@@ -1067,12 +1067,11 @@ func PreviewSrc(s string) string {
 
 // padKeyword pads the number after the hyphen to 5 digits.
 func padKeyword(s string) string {
-	prefix, suffix, _ := strings.Cut(s, "-")
-	digits := regexp.MustCompile(`^\d*`).FindString(suffix)
-	if digits == "" {
-		return s
+	if ss := regexp.MustCompile(`^([^-]+)-(\d+)(.*)$`).FindStringSubmatch(s); len(ss) == 4 {
+		n, _ := strconv.Atoi(ss[2])
+		return fmt.Sprintf("%s%05d%s", ss[1], n, ss[3])
 	}
-	return prefix + strings.Repeat("0", max(0, 5-len(digits))) + suffix
+	return s
 }
 
 func init() {
