@@ -1065,10 +1065,13 @@ func PreviewSrc(s string) string {
 	return strings.Replace(s, "-", "jp-", 1)
 }
 
-// padKeyword removes the hyphen and pads the number to 5 digits, as in digital IDs.
+// padKeyword pads the number after the hyphen to 5 digits.
 func padKeyword(s string) string {
 	prefix, suffix, _ := strings.Cut(s, "-")
 	digits := regexp.MustCompile(`^\d*`).FindString(suffix)
+	if digits == "" {
+		return s
+	}
 	return prefix + strings.Repeat("0", max(0, 5-len(digits))) + suffix
 }
 
