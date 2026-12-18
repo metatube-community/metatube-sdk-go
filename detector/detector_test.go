@@ -101,6 +101,7 @@ func TestDetectMainFacePosition(t *testing.T) {
 		{filename: "5ee9fe74516c23d3633c22bb12c59869", position: 0.78, imgRatio: xRatio, advanced: true},
 		{filename: "167031e9cf4bfe13afb627c22daf564a", position: 0.78, imgRatio: xRatio, advanced: true},
 		{filename: "717533c164a7cf3d8fcd28da28e7d27c", position: 0.15, imgRatio: xRatio, advanced: true},
+		{filename: "7b99fbd1a395e2b37d8d46b7c9461cad", position: 0.87, imgRatio: xRatio, advanced: true},
 	} {
 		t.Run(unit.filename, func(t *testing.T) {
 			data, err := fs.ReadFile("testdata/" + unit.filename)
