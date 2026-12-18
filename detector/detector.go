@@ -4,133 +4,103 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 
 	"github.com/disintegration/imaging"
-	pigo "github.com/esimov/pigo/pkg"
+	"github.com/xjasonlyu/facedetection"
 
-	"github.com/metatube-community/metatube-sdk-go/collection/slices"
 	"github.com/metatube-community/metatube-sdk-go/common/cluster"
-	"github.com/metatube-community/metatube-sdk-go/common/parallel"
 	"github.com/metatube-community/metatube-sdk-go/detector/internal/geomath"
 	"github.com/metatube-community/metatube-sdk-go/detector/internal/position"
 )
 
 const (
-	maxImageWidth = 650
-	minFaceSize   = 20
-	maxFaceSize   = maxImageWidth * 0.8
+	// maxImageSize limits the width and height of the image to detect.
+	maxImageSize = 650
+
+	// minFaceScore filters out likely false positives.
+	minFaceScore = 0.5
+	// confidentFaceScore is the score at which no more angles are needed.
+	confidentFaceScore = 0.8
 )
 
-var classifier *pigo.Pigo
-
-func init() {
-	classifier = pigo.UnpackCascade()
+// DetectFaces returns the faces in img, or nil if the detection fails.
+func DetectFaces(d facedetection.Detector, img image.Image) []facedetection.Face {
+	faces, err := d.Detect(img)
+	if err != nil {
+		return nil
+	}
+	return slices.DeleteFunc(faces, func(face facedetection.Face) bool {
+		return face.Score < minFaceScore
+	})
 }
 
-func detectFaces(params *pigo.CascadeParams, angles ...float64) []pigo.Detection {
-	// initialize angles if empty.
-	if len(angles) == 0 {
-		angles = []float64{0.0}
-	}
-
-	detect := func(angle float64) []pigo.Detection {
-		// Run the classifier over the obtained leaf nodes and return the detection results.
-		// The result contains quadruplets representing the row, column, scale and detection score.
-		return classifier.RunClassifier(params, angle)
-	}
-	return slices.Flatten(parallel.Parallel(detect, angles...))
-}
-
-func DetectFaces(img image.Image, angles ...float64) []pigo.Detection {
-	imgParams := pigo.ImageParams{
-		Pixels: pigo.RgbToGrayscale(img),
-		Rows:   img.Bounds().Dy(),
-		Cols:   img.Bounds().Dx(),
-		Dim:    img.Bounds().Dx(),
-	}
-	for _, params := range []pigo.CascadeParams{
-		{
-			MinSize:     minFaceSize,
-			MaxSize:     maxFaceSize,
-			ShiftFactor: 0.10,
-			ScaleFactor: 1.08,
-			ImageParams: imgParams,
-		},
-		/*
-			// extra params for better accuracy.
-			{
-				MinSize:     minFaceSize,
-				MaxSize:     maxFaceSize,
-				ShiftFactor: 0.09,
-				ScaleFactor: 1.0,
-				ImageParams: imgParams,
-			},
-		*/
-	} {
-		if faces := detectFaces(&params, angles...); len(faces) > 0 {
-			return faces
-		}
-	}
-	return nil
-}
-
-func DetectFacesWithRotation(img image.Image, rotatedAngle float64, angles ...float64) []pigo.Detection {
-	var (
-		origWidth  = img.Bounds().Dx()
-		origHeight = img.Bounds().Dy()
-	)
-	rotatedImg := imaging.Rotate(img, rotatedAngle, color.Transparent)
-	faces := DetectFaces(rotatedImg, angles...)
+// DetectFacesWithRotation detects faces in the rotated img and maps them back.
+// The angle must be a multiple of 90 degrees.
+func DetectFacesWithRotation(d facedetection.Detector, img image.Image, rotatedAngle float64) []facedetection.Face {
 	if rotatedAngle == 0 {
-		return faces
+		return DetectFaces(d, img)
 	}
-	invAngle := math.Mod(360-rotatedAngle, 360)
-	for i := range faces {
-		x, y := geomath.RotatePoint(
-			faces[i].Col, faces[i].Row,
+	var (
+		rotatedImg = imaging.Rotate(img, rotatedAngle, color.Transparent)
+		invAngle   = math.Mod(360-rotatedAngle, 360)
+	)
+	rotateBack := func(x, y int) image.Point {
+		x, y = geomath.RotatePoint(
+			x, y,
 			rotatedImg.Bounds().Dx(),
 			rotatedImg.Bounds().Dy(),
 			invAngle,
 		)
-		x = max(min(x, origWidth), 0)
-		y = max(min(y, origHeight), 0)
-		faces[i].Col, faces[i].Row = x, y
+		return image.Pt(x, y).Add(img.Bounds().Min)
+	}
+	faces := DetectFaces(d, rotatedImg)
+	for i := range faces {
+		face := &faces[i]
+		face.Rect = image.Rectangle{
+			Min: rotateBack(face.Rect.Min.X, face.Rect.Min.Y),
+			Max: rotateBack(face.Rect.Max.X, face.Rect.Max.Y),
+		}.Canon()
+		for j, p := range face.Landmarks {
+			face.Landmarks[j] = rotateBack(p.X, p.Y)
+		}
 	}
 	return faces
 }
 
-func DetectFacesWithMultiAngles(img image.Image) []pigo.Detection {
-	fixedAngles := []float64{ // in radians
-		0.00,
-		0.13,
-		0.87,
+// DetectFacesWithMultiAngles detects faces in img at different angles, one by
+// one, until it finds a confident face.
+func DetectFacesWithMultiAngles(d facedetection.Detector, img image.Image) []facedetection.Face {
+	var faces []facedetection.Face
+	for _, angle := range []float64{0, 90, 270} {
+		found := DetectFacesWithRotation(d, img, angle)
+		faces = append(faces, found...)
+		// faces are in descending order of score.
+		if len(found) > 0 && found[0].Score >= confidentFaceScore {
+			break
+		}
 	}
-	rotatedAngles := []float64{ // in degrees
-		0,
-		90,
-		270,
-	}
-	detect := func(angle float64) []pigo.Detection {
-		return DetectFacesWithRotation(img, angle, fixedAngles...)
-	}
-	return slices.Flatten(parallel.Parallel(detect, rotatedAngles...))
+	return faces
 }
 
 func FindPrimaryFaceAxisRatio(img image.Image, ratio float64, advanced bool, debugs ...debugFunc) (float64, bool) {
-	// limit max width for performance improvement.
-	if img.Bounds().Dx() > maxImageWidth {
-		img = imaging.Resize(
-			img, maxImageWidth, 0,
-			imaging.NearestNeighbor, /* fastest */
-		)
+	d, err := facedetection.New()
+	if err != nil {
+		return 0, false
 	}
-	detectFunc := func(img image.Image) []pigo.Detection {
+	defer d.Close()
+	// limit max size for performance and memory usage.
+	img = imaging.Fit(
+		img, maxImageSize, maxImageSize,
+		imaging.NearestNeighbor, /* fastest */
+	)
+	detectFunc := func(img image.Image) []facedetection.Face {
 		if !advanced {
 			// simple face detection.
-			return DetectFaces(img)
+			return DetectFaces(d, img)
 		}
 		// detect faces from different angles.
-		return DetectFacesWithMultiAngles(img)
+		return DetectFacesWithMultiAngles(d, img)
 	}
 	faces := detectFunc(img)
 	// compute axis based on the ratio.
@@ -151,4 +121,4 @@ func FindPrimaryFaceAxisRatio(img image.Image, ratio float64, advanced bool, deb
 }
 
 // debugFunc should be used for debugging only.
-type debugFunc func(image.Image, []pigo.Detection, []cluster.Group[position.WeightedVector, float64])
+type debugFunc func(image.Image, []facedetection.Face, []cluster.Group[position.WeightedVector, float64])

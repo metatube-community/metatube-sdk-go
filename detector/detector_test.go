@@ -14,9 +14,9 @@ import (
 	"sort"
 	"testing"
 
-	pigo "github.com/esimov/pigo/pkg"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/xjasonlyu/facedetection"
 	"golang.org/x/image/draw"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/basicfont"
@@ -66,8 +66,8 @@ func TestDetectMainFacePosition(t *testing.T) {
 		{filename: "6dbe5b2d7d7056f3b60c6d05f5176529", position: 0.25, imgRatio: xRatio, advanced: true},
 		{filename: "369993051097480935eadf1f468eaadb", position: 0.70, imgRatio: xRatio, advanced: true},
 		{filename: "d8df07a8312543f638373eb5921f896d", position: 0.15, imgRatio: xRatio, advanced: true},
-		{filename: "e8e85575a04d75d2bc29abb4bb7fb447", position: 0.25, imgRatio: xRatio, advanced: true},
-		{filename: "c977809e691fc2037f3a9279068720c2", position: 0.70, imgRatio: xRatio, advanced: true},
+		{filename: "e8e85575a04d75d2bc29abb4bb7fb447", position: 0.20, imgRatio: xRatio, advanced: true},
+		{filename: "c977809e691fc2037f3a9279068720c2", position: 0.75, imgRatio: xRatio, advanced: true},
 		{filename: "e1c5fce943a4ba36576607eaa585b9d8", position: 0.90, imgRatio: xRatio, advanced: true},
 		{filename: "f100611a90fa024c73132457fa77da36", position: 0.65, imgRatio: xRatio, advanced: true},
 		{filename: "e5ff5d6966391409a0fed7d3446b12aa", position: 0.60, imgRatio: xRatio, advanced: true},
@@ -95,12 +95,13 @@ func TestDetectMainFacePosition(t *testing.T) {
 		{filename: "1784b7cff949300740437e4a777b9c14", position: 0.25, imgRatio: yRatio, advanced: false},
 		{filename: "5771fe21c5304bb2e164a278f3dbfc39", position: 0.29, imgRatio: yRatio, advanced: false},
 		{filename: "99037fa52996b8da6f8e4a630be1c0ff", position: 0.26, imgRatio: yRatio, advanced: false},
-		// Failed detection:
-		//{filename: "ca5993f3f85d7ee19aeb9bf1e997e7bb", position: 0.72, imgRatio: xRatio, advanced: true},
-		//{filename: "ffe1f9b37d33bc9b7e0a4e400ffb64f7", position: 0.85, imgRatio: xRatio, advanced: true},
-		//{filename: "bad4c3bd1484a6e32873839f0a5ec77e", position: 0.25, imgRatio: xRatio, advanced: true},
-		//{filename: "5ee9fe74516c23d3633c22bb12c59869", position: 0.78, imgRatio: xRatio, advanced: true},
-		//{filename: "167031e9cf4bfe13afb627c22daf564a", position: 0.28, imgRatio: xRatio, advanced: true},
+		{filename: "ca5993f3f85d7ee19aeb9bf1e997e7bb", position: 0.72, imgRatio: xRatio, advanced: true},
+		{filename: "ffe1f9b37d33bc9b7e0a4e400ffb64f7", position: 0.85, imgRatio: xRatio, advanced: true},
+		{filename: "bad4c3bd1484a6e32873839f0a5ec77e", position: 0.25, imgRatio: xRatio, advanced: true},
+		{filename: "5ee9fe74516c23d3633c22bb12c59869", position: 0.78, imgRatio: xRatio, advanced: true},
+		{filename: "167031e9cf4bfe13afb627c22daf564a", position: 0.78, imgRatio: xRatio, advanced: true},
+		{filename: "717533c164a7cf3d8fcd28da28e7d27c", position: 0.15, imgRatio: xRatio, advanced: true},
+		{filename: "7b99fbd1a395e2b37d8d46b7c9461cad", position: 0.87, imgRatio: xRatio, advanced: true},
 	} {
 		t.Run(unit.filename, func(t *testing.T) {
 			data, err := fs.ReadFile("testdata/" + unit.filename)
@@ -114,14 +115,14 @@ func TestDetectMainFacePosition(t *testing.T) {
 
 			var (
 				innerImg    image.Image
-				innerFaces  []pigo.Detection
+				innerFaces  []facedetection.Face
 				innerGroups []cluster.Group[position.WeightedVector, float64]
 			)
 
 			pos, found := FindPrimaryFaceAxisRatio(
 				img, unit.imgRatio, unit.advanced,
 				// debug: extract all inner variables.
-				func(img image.Image, faces []pigo.Detection, groups []cluster.Group[position.WeightedVector, float64]) {
+				func(img image.Image, faces []facedetection.Face, groups []cluster.Group[position.WeightedVector, float64]) {
 					innerImg = img
 					innerFaces = faces
 					innerGroups = groups
@@ -171,7 +172,7 @@ func TestDetectMainFacePosition(t *testing.T) {
 	}
 }
 
-func drawBoxes(img image.Image, dets []pigo.Detection) image.Image {
+func drawBoxes(img image.Image, dets []facedetection.Face) image.Image {
 	rgba := image.NewRGBA(img.Bounds())
 	draw.Draw(rgba, rgba.Bounds(), img, image.Point{}, draw.Src)
 
@@ -183,10 +184,8 @@ func drawBoxes(img image.Image, dets []pigo.Detection) image.Image {
 	_ = yellow
 
 	for _, m := range dets {
-		x0 := m.Col - m.Scale/2
-		y0 := m.Row - m.Scale/2
-		x1 := m.Col + m.Scale/2
-		y1 := m.Row + m.Scale/2
+		x0, y0 := m.Rect.Min.X, m.Rect.Min.Y
+		x1, y1 := m.Rect.Max.X, m.Rect.Max.Y
 
 		if x0 < 0 {
 			x0 = 0
@@ -212,7 +211,7 @@ func drawBoxes(img image.Image, dets []pigo.Detection) image.Image {
 		}
 
 		// Draw label inside the box
-		label := fmt.Sprintf("(%d,%d,%d,%.2f)", m.Col, m.Row, m.Scale, m.Q)
+		label := fmt.Sprintf("%v,%.2f", m.Rect, m.Score)
 		point := fixed.Point26_6{
 			X: fixed.I(x0 + 2),
 			Y: fixed.I(y0 + 12),

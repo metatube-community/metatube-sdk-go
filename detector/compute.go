@@ -2,8 +2,9 @@ package detector
 
 import (
 	"image"
+	"math"
 
-	pigo "github.com/esimov/pigo/pkg"
+	"github.com/xjasonlyu/facedetection"
 
 	"github.com/metatube-community/metatube-sdk-go/common/cluster"
 	"github.com/metatube-community/metatube-sdk-go/detector/internal/position"
@@ -15,19 +16,20 @@ const (
 	tolerance = 0.05
 )
 
-func computeFaceWeight(face pigo.Detection) float64 {
-	// face size (scale) * quality factor.
-	return float64(face.Scale) * float64(face.Q)
+func computeFaceWeight(face facedetection.Face) float64 {
+	// face size * score^6, so that size decides between confident faces
+	// and unlikely ones are only a fallback.
+	return math.Sqrt(float64(face.Rect.Dx()*face.Rect.Dy())) * math.Pow(face.Score, 6)
 }
 
-func extractFaceVector(img image.Image, face pigo.Detection) position.Vector {
+func extractFaceVector(img image.Image, face facedetection.Face) position.Vector {
 	var (
-		width  = img.Bounds().Dx()
-		height = img.Bounds().Dy()
+		bounds = img.Bounds()
+		center = face.Rect.Min.Add(face.Rect.Max).Div(2).Sub(bounds.Min)
 	)
 	return position.NewVector(
-		position.Position(float64(face.Col)/float64(width)),  // X
-		position.Position(float64(face.Row)/float64(height)), // Y
+		position.Position(float64(center.X)/float64(bounds.Dx())), // X
+		position.Position(float64(center.Y)/float64(bounds.Dy())), // Y
 	)
 }
 
@@ -43,7 +45,7 @@ func dominantAxisByRatio(img image.Image, ratio float64) int {
 	}
 }
 
-func clusterFaceVectors(img image.Image, faces []pigo.Detection, dims ...int) []cluster.Group[position.WeightedVector, float64] {
+func clusterFaceVectors(img image.Image, faces []facedetection.Face, dims ...int) []cluster.Group[position.WeightedVector, float64] {
 	vecs := make([]position.WeightedVector, len(faces))
 	for i, face := range faces {
 		vec := extractFaceVector(img, face)
