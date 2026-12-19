@@ -35,6 +35,10 @@ func TestParseDuration(t *testing.T) {
 		{"01:02:03", time.Hour + time.Minute*2 + time.Second*3},
 		{"PT1:2:03", time.Hour + time.Minute*2 + time.Second*3},
 		{"PT01:02:03", time.Hour + time.Minute*2 + time.Second*3},
+		{"1.5h", time.Hour + time.Minute*30},
+		{"PT1.5H", time.Hour + time.Minute*30},
+		{"1.5m", time.Minute + time.Second*30},
+		{"90.5s", time.Minute + time.Second*30 + time.Millisecond*500},
 	} {
 		assert.Equal(t, unit.want, ParseDuration(unit.orig), fmt.Sprintf("Arg: %s", unit.orig))
 	}
