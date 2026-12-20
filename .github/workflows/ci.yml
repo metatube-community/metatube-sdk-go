@@ -1,13 +1,19 @@
 name: CI
 
 on:
+  push:
+    branches:
+      - "main"
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+      - ".github/ISSUE_TEMPLATE/**"
   pull_request:
     types:
       - opened
       - edited
       - reopened
       - synchronize
-  merge_group:
 
 permissions:
   contents: read
@@ -18,6 +24,7 @@ concurrency:
 
 jobs:
   commitlint:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -25,12 +32,10 @@ jobs:
 
       - name: Run commitlint
         env:
-          MESSAGE: >-
-            ${{ github.event_name == 'merge_group' && github.event.merge_group.head_commit.message
-            || github.event.pull_request.title }}
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
           npm install --no-save commitlint @commitlint/config-conventional
-          printf '%s\n' "${MESSAGE}" | head -n 1 | npx commitlint
+          printf '%s\n' "${TITLE}" | npx commitlint
 
   golangci-lint:
     runs-on: ubuntu-latest
