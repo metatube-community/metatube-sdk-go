@@ -221,16 +221,26 @@ func (bus *JavBus) SearchMovie(keyword string) (results []*model.MovieSearchResu
 	c.Wait()
 
 	// JavBus search sometimes omits movies whose detail pages are still
-	// accessible by number. Fallback to the detail page directly, but
-	// only for keywords that JavBus may have.
-	if len(results) == 0 {
-		if id := bus.NormalizeMovieKeyword(keyword); id != "" {
-			if info, infoErr := bus.GetMovieInfoByID(id); infoErr == nil && info.IsValid() {
-				results = append(results, info.ToSearchResult())
-			}
+	// accessible by number. Merge the detail page when the normalized ID is
+	// missing from the search results, so related entries are still returned.
+	id := bus.NormalizeMovieKeyword(keyword)
+	if id == "" || (len(results) > 0 && !isRegularMovieID(id)) {
+		return
+	}
+	for _, result := range results {
+		if result.ID == id {
+			return
 		}
 	}
+	if info, infoErr := bus.GetMovieInfoByID(id); infoErr == nil && info.IsValid() {
+		results = append(results, info.ToSearchResult())
+	}
 	return
+}
+
+// isRegularMovieID reports whether id is a dashed movie ID.
+func isRegularMovieID(id string) bool {
+	return regexp.MustCompile(`(?i)^[a-z]{2,}-\d+$`).MatchString(id)
 }
 
 func init() {
