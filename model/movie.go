@@ -1,6 +1,9 @@
 package model
 
 import (
+	"cmp"
+	"time"
+
 	"github.com/lib/pq"
 	"gorm.io/datatypes"
 )
@@ -124,5 +127,33 @@ func (m *MovieInfo) ToSearchResult() *MovieSearchResult {
 		Score:       m.Score,
 		Actors:      m.Actors,
 		ReleaseDate: m.ReleaseDate,
+	}
+}
+
+// PreserveFrom fills empty optional fields with the values from existing.
+func (m *MovieInfo) PreserveFrom(existing *MovieInfo) {
+	m.Summary = cmp.Or(m.Summary, existing.Summary)
+	m.Director = cmp.Or(m.Director, existing.Director)
+	m.ThumbURL = cmp.Or(m.ThumbURL, existing.ThumbURL)
+	m.BigThumbURL = cmp.Or(m.BigThumbURL, existing.BigThumbURL)
+	m.BigCoverURL = cmp.Or(m.BigCoverURL, existing.BigCoverURL)
+	m.PreviewVideoURL = cmp.Or(m.PreviewVideoURL, existing.PreviewVideoURL)
+	m.PreviewVideoHLSURL = cmp.Or(m.PreviewVideoHLSURL, existing.PreviewVideoHLSURL)
+	m.Maker = cmp.Or(m.Maker, existing.Maker)
+	m.Label = cmp.Or(m.Label, existing.Label)
+	m.Series = cmp.Or(m.Series, existing.Series)
+	m.Score = cmp.Or(m.Score, existing.Score)
+	m.Runtime = cmp.Or(m.Runtime, existing.Runtime)
+	if len(m.Actors) == 0 {
+		m.Actors = existing.Actors
+	}
+	if len(m.PreviewImages) == 0 {
+		m.PreviewImages = existing.PreviewImages
+	}
+	if len(m.Genres) == 0 {
+		m.Genres = existing.Genres
+	}
+	if time.Time(m.ReleaseDate).IsZero() {
+		m.ReleaseDate = existing.ReleaseDate
 	}
 }

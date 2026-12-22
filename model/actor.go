@@ -1,6 +1,9 @@
 package model
 
 import (
+	"cmp"
+	"time"
+
 	"github.com/lib/pq"
 	"gorm.io/datatypes"
 )
@@ -63,5 +66,29 @@ func (a *ActorInfo) ToSearchResult() *ActorSearchResult {
 		Homepage: a.Homepage,
 		Aliases:  a.Aliases,
 		Images:   a.Images,
+	}
+}
+
+// PreserveFrom fills empty optional fields with the values from existing.
+func (a *ActorInfo) PreserveFrom(existing *ActorInfo) {
+	a.Summary = cmp.Or(a.Summary, existing.Summary)
+	a.Hobby = cmp.Or(a.Hobby, existing.Hobby)
+	a.Skill = cmp.Or(a.Skill, existing.Skill)
+	a.BloodType = cmp.Or(a.BloodType, existing.BloodType)
+	a.CupSize = cmp.Or(a.CupSize, existing.CupSize)
+	a.Measurements = cmp.Or(a.Measurements, existing.Measurements)
+	a.Nationality = cmp.Or(a.Nationality, existing.Nationality)
+	a.Height = cmp.Or(a.Height, existing.Height)
+	if len(a.Aliases) == 0 {
+		a.Aliases = existing.Aliases
+	}
+	if len(a.Images) == 0 {
+		a.Images = existing.Images
+	}
+	if time.Time(a.Birthday).IsZero() {
+		a.Birthday = existing.Birthday
+	}
+	if time.Time(a.DebutDate).IsZero() {
+		a.DebutDate = existing.DebutDate
 	}
 }
