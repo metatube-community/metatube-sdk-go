@@ -11,9 +11,9 @@ require (
 	github.com/disintegration/imaging v1.6.3-0.20201218193011-d40f48ce0f09
 	github.com/docker/go-units v0.5.0
 	github.com/elliotchance/orderedmap/v3 v3.3.0
-	github.com/esimov/pigo v1.5.1
+	github.com/esimov/pigo v1.6.0
 	github.com/gen2brain/jpegn v0.7.2
-	github.com/gin-contrib/cors v1.7.11
+	github.com/gin-contrib/cors v1.7.12
 	github.com/gin-gonic/gin v1.12.0
 	github.com/glebarez/sqlite v1.11.0
 	github.com/gocolly/colly/v2 v2.3.0
@@ -26,12 +26,12 @@ require (
 	github.com/json-iterator/go v1.1.12
 	github.com/lib/pq v1.12.3
 	github.com/machinebox/graphql v0.2.2
-	github.com/nationallibraryofnorway/whatwg-url v0.9.1
+	github.com/nationallibraryofnorway/whatwg-url v0.9.2
 	github.com/ory/dockertest v3.3.5+incompatible
 	github.com/peterbourgon/ff/v3 v3.4.0
 	github.com/projectbarks/cimap v0.1.1
 	github.com/projectdiscovery/useragent v0.0.110
-	github.com/projectdiscovery/utils v0.12.1
+	github.com/projectdiscovery/utils v0.12.2
 	github.com/sashabaranov/go-openai v1.44.0
 	github.com/stretchr/testify v1.12.1
 	github.com/xjasonlyu/deeplx-translator v0.1.0
