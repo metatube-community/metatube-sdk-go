@@ -27,9 +27,6 @@ func New(app *engine.Engine, v auth.Validator) *gin.Engine {
 		r.NoMethod(notAllowed())
 	}
 
-	// redirection middleware
-	r.Use(redirect(app))
-
 	// index page
 	r.GET("/", getIndex(app))
 
@@ -55,6 +52,13 @@ func New(app *engine.Engine, v auth.Validator) *gin.Engine {
 			images.GET("/thumb/:provider/:id", getImage(app, thumbImageType))
 			images.GET("/backdrop/:provider/:id", getImage(app, backdropImageType))
 		}
+	}
+
+	// Homepage redirects for external links, which browsers open without a token.
+	redirects := r.Group("/v1/redirect")
+	{
+		redirects.GET("/actors/*pid", getRedirect(app, actorInfoType))
+		redirects.GET("/movies/*pid", getRedirect(app, movieInfoType))
 	}
 
 	private := r.Group("/v1", authentication(v))
