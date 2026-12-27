@@ -22,6 +22,11 @@ const (
 	minFaceScore = 0.5
 	// confidentFaceScore is the score at which no more angles are needed.
 	confidentFaceScore = 0.8
+
+	// recheckFaceSize is the size to scale a face to before detecting it again.
+	recheckFaceSize = 150
+	// minRecheckIoU is the minimum overlap for two detections to be the same face.
+	minRecheckIoU = 0.3
 )
 
 // DetectFaces returns the faces in img, or nil if the detection fails.
@@ -30,9 +35,37 @@ func DetectFaces(d *yunet.Detector, img image.Image) []yunet.Face {
 	if err != nil {
 		return nil
 	}
-	return slices.DeleteFunc(faces, func(face yunet.Face) bool {
-		return face.Score < minFaceScore
-	})
+	isUnlikely := func(face yunet.Face) bool { return face.Score < minFaceScore }
+	faces = slices.DeleteFunc(faces, isUnlikely)
+	for i := range faces {
+		faces[i].Score = min(faces[i].Score, recheckFace(d, img, faces[i]))
+	}
+	return slices.DeleteFunc(faces, isUnlikely)
+}
+
+// recheckFace detects the face again at a fixed size and returns its new score,
+// which is much lower for most false positives.
+func recheckFace(d *yunet.Detector, img image.Image, face yunet.Face) (score float64) {
+	var (
+		size  = max(face.Rect.Dx(), face.Rect.Dy())
+		crop  = face.Rect.Inset(-size / 2).Intersect(img.Bounds())
+		scale = float64(recheckFaceSize) / float64(size)
+		rect  = scaleRect(face.Rect.Sub(crop.Min), scale)
+	)
+	faces, err := d.Detect(imaging.Resize(
+		imaging.Crop(img, crop),
+		int(float64(crop.Dx())*scale), 0,
+		imaging.Linear,
+	))
+	if err != nil {
+		return 0
+	}
+	for _, f := range faces {
+		if computeIoU(f.Rect, rect) >= minRecheckIoU {
+			score = max(score, f.Score)
+		}
+	}
+	return score
 }
 
 // DetectFacesWithRotation detects faces in the rotated img and maps them back.
@@ -81,8 +114,9 @@ func DetectFacesWithMultiAngles(d *yunet.Detector, img image.Image) []yunet.Face
 	for _, angle := range []float64{0, 90, 270} {
 		found := DetectFacesWithRotation(d, img, angle)
 		faces = append(faces, found...)
-		// faces are in descending order of score.
-		if len(found) > 0 && found[0].Score >= confidentFaceScore {
+		if slices.ContainsFunc(found, func(face yunet.Face) bool {
+			return face.Score >= confidentFaceScore
+		}) {
 			break
 		}
 	}
