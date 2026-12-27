@@ -223,6 +223,10 @@ func (e *Engine) getMovieInfoWithCallback(provider mt.MovieProvider, id string, 
 	// delayed info auto-save.
 	defer func() {
 		if err == nil && info.IsValid() {
+			// Keep stored values for fields missing in this fetch.
+			if existing, dbErr := e.getMovieInfoFromDB(provider, info.ID); dbErr == nil {
+				info.PreserveFrom(existing)
+			}
 			e.db.Clauses(clause.OnConflict{
 				UpdateAll: true,
 			}).Create(info) // ignore error
