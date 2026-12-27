@@ -4,7 +4,7 @@ import (
 	"image"
 	"math"
 
-	"github.com/xjasonlyu/facedetection"
+	"github.com/xjasonlyu/yunet"
 
 	"github.com/metatube-community/metatube-sdk-go/common/cluster"
 	"github.com/metatube-community/metatube-sdk-go/detector/internal/position"
@@ -16,13 +16,13 @@ const (
 	tolerance = 0.05
 )
 
-func computeFaceWeight(face facedetection.Face) float64 {
+func computeFaceWeight(face yunet.Face) float64 {
 	// face size * score^6, so that size decides between confident faces
 	// and unlikely ones are only a fallback.
 	return math.Sqrt(float64(face.Rect.Dx()*face.Rect.Dy())) * math.Pow(face.Score, 6)
 }
 
-func extractFaceVector(img image.Image, face facedetection.Face) position.Vector {
+func extractFaceVector(img image.Image, face yunet.Face) position.Vector {
 	var (
 		bounds = img.Bounds()
 		center = face.Rect.Min.Add(face.Rect.Max).Div(2).Sub(bounds.Min)
@@ -45,7 +45,7 @@ func dominantAxisByRatio(img image.Image, ratio float64) int {
 	}
 }
 
-func clusterFaceVectors(img image.Image, faces []facedetection.Face, dims ...int) []cluster.Group[position.WeightedVector, float64] {
+func clusterFaceVectors(img image.Image, faces []yunet.Face, dims ...int) []cluster.Group[position.WeightedVector, float64] {
 	vecs := make([]position.WeightedVector, len(faces))
 	for i, face := range faces {
 		vec := extractFaceVector(img, face)

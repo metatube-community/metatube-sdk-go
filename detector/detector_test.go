@@ -16,7 +16,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/xjasonlyu/facedetection"
+	"github.com/xjasonlyu/yunet"
 	"golang.org/x/image/draw"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/basicfont"
@@ -115,14 +115,14 @@ func TestDetectMainFacePosition(t *testing.T) {
 
 			var (
 				innerImg    image.Image
-				innerFaces  []facedetection.Face
+				innerFaces  []yunet.Face
 				innerGroups []cluster.Group[position.WeightedVector, float64]
 			)
 
 			pos, found := FindPrimaryFaceAxisRatio(
 				img, unit.imgRatio, unit.advanced,
 				// debug: extract all inner variables.
-				func(img image.Image, faces []facedetection.Face, groups []cluster.Group[position.WeightedVector, float64]) {
+				func(img image.Image, faces []yunet.Face, groups []cluster.Group[position.WeightedVector, float64]) {
 					innerImg = img
 					innerFaces = faces
 					innerGroups = groups
@@ -172,7 +172,7 @@ func TestDetectMainFacePosition(t *testing.T) {
 	}
 }
 
-func drawBoxes(img image.Image, dets []facedetection.Face) image.Image {
+func drawBoxes(img image.Image, dets []yunet.Face) image.Image {
 	rgba := image.NewRGBA(img.Bounds())
 	draw.Draw(rgba, rgba.Bounds(), img, image.Point{}, draw.Src)
 
