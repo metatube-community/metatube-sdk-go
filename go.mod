@@ -12,8 +12,8 @@ require (
 	github.com/docker/go-units v0.5.0
 	github.com/elliotchance/orderedmap/v3 v3.3.0
 	github.com/gen2brain/jpegn v0.7.2
-	github.com/gin-contrib/cors v1.7.12
-	github.com/gin-gonic/gin v1.12.0
+	github.com/gin-contrib/cors v1.7.13
+	github.com/gin-gonic/gin v1.13.0
 	github.com/glebarez/sqlite v1.11.0
 	github.com/gocolly/colly/v2 v2.3.0
 	github.com/gorilla/schema v1.4.1
@@ -30,7 +30,7 @@ require (
 	github.com/peterbourgon/ff/v3 v3.4.0
 	github.com/projectbarks/cimap v0.1.1
 	github.com/projectdiscovery/useragent v0.0.110
-	github.com/projectdiscovery/utils v0.12.2
+	github.com/projectdiscovery/utils v0.12.3
 	github.com/sashabaranov/go-openai v1.44.0
 	github.com/stretchr/testify v1.12.1
 	github.com/xjasonlyu/deeplx-translator v0.1.0
