@@ -14,14 +14,6 @@ paths:
       tags: [System]
       operationId: getIndex
       summary: Get the app name and version
-      description: With `redirect`, redirects to the actor or movie homepage instead.
-      parameters:
-        - name: redirect
-          in: query
-          description: '`provider:id` pair; a trailing position suffix is ignored.'
-          schema:
-            type: string
-          example: FANZA:ssis00001
       responses:
         '200':
           description: App info.
@@ -40,12 +32,6 @@ paths:
                         examples: [metatube]
                       version:
                         type: string
-        '307':
-          description: Redirect to the actor or movie homepage.
-          headers:
-            Location:
-              schema:
-                type: string
         default:
           $ref: '#/components/responses/Error'
 
@@ -282,6 +268,32 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
+  /v1/redirect/actors/{pid}:
+    get:
+      tags: [Actors]
+      operationId: redirectActorHomepage
+      summary: Redirect to the actor homepage
+      parameters:
+        - $ref: '#/components/parameters/PID'
+      responses:
+        '307':
+          $ref: '#/components/responses/Homepage'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /v1/redirect/movies/{pid}:
+    get:
+      tags: [Movies]
+      operationId: redirectMovieHomepage
+      summary: Redirect to the movie homepage
+      parameters:
+        - $ref: '#/components/parameters/PID'
+      responses:
+        '307':
+          $ref: '#/components/responses/Homepage'
+        default:
+          $ref: '#/components/responses/Error'
+
   /v1/db/version:
     get:
       tags: [Database]
@@ -483,6 +495,14 @@ components:
       required: true
       schema:
         type: string
+    PID:
+      name: pid
+      in: path
+      required: true
+      description: '`provider:id` pair with an escaped ID; a trailing position suffix is ignored.'
+      schema:
+        type: string
+      example: FANZA:ssis00001
     Lazy:
       name: lazy
       in: query
@@ -552,6 +572,13 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+    Homepage:
+      description: Redirect to the homepage.
+      headers:
+        Location:
+          schema:
+            type: string
+            format: uri
     Image:
       description: JPEG image.
       headers:
