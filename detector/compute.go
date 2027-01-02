@@ -22,6 +22,18 @@ func computeFaceWeight(face yunet.Face) float64 {
 	return math.Sqrt(float64(face.Rect.Dx()*face.Rect.Dy())) * math.Pow(face.Score, 6)
 }
 
+func scaleRect(r image.Rectangle, scale float64) image.Rectangle {
+	mul := func(v int) int { return int(float64(v) * scale) }
+	return image.Rect(mul(r.Min.X), mul(r.Min.Y), mul(r.Max.X), mul(r.Max.Y))
+}
+
+// computeIoU returns the intersection over union of a and b.
+func computeIoU(a, b image.Rectangle) float64 {
+	area := func(r image.Rectangle) float64 { return float64(r.Dx() * r.Dy()) }
+	inter := area(a.Intersect(b))
+	return inter / (area(a) + area(b) - inter)
+}
+
 func extractFaceVector(img image.Image, face yunet.Face) position.Vector {
 	var (
 		bounds = img.Bounds()
